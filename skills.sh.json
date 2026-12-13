@@ -26,6 +26,11 @@
       "title": "Claude Code",
       "description": "Moving a Claude Code session and its context into another repo.",
       "skills": ["session-move"]
+    },
+    {
+      "title": "Writing",
+      "description": "Rewriting AI-sounding text so a careful person could have written it, 80% of the way to ASD-STE100.",
+      "skills": ["ste80"]
     }
   ]
 }

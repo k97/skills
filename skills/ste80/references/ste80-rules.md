@@ -70,7 +70,7 @@ In 80% mode, terse fragments are acceptable in tables, headings and short UI lab
 
 ### 6. Link related sentences
 
-**Rule:** Short sentences need clear joints. Use simple connectors: "but", "because", "thus", "as a result", "then", "after", "before", "if", "when". Do not use "however", "furthermore", "moreover", "additionally".
+**Rule:** Short sentences need clear joints. Use simple connectors: "but", "because", "thus", "as a result", "then", "after", "before", "if", "when". In strict mode, do not use "however", "furthermore", "moreover" or "additionally". In 80% mode, "however" is fine (see F below). "Additionally" is an AI tell (§12).
 
 ## B. Verbs
 
@@ -82,7 +82,7 @@ In 80% mode, terse fragments are acceptable in tables, headings and short UI lab
 > The token is validated by the gateway before the request is forwarded.
 
 **After:**
-> The gateway validates the token. Then it sends the request to the server.
+> The gateway validates the token. Then it forwards the request.
 
 ### 8. Use simple tenses only
 
@@ -154,7 +154,7 @@ Be careful here. If the source is uncertain, keep the uncertainty. "This might f
 | additional, further | more |
 | approximately | about (80% mode) / approximately (strict) |
 
-`word-swaps.md` (in this folder) has a longer list, grouped by topic. Read it when you rewrite a long text or work in strict mode.
+[word-swaps.md](word-swaps.md) has a longer list, grouped by topic. Read it when you rewrite a long text or work in strict mode.
 
 ### 16. No noun stacks
 

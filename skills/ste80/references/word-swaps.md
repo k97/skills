@@ -88,7 +88,7 @@ How to use this list:
 | shall, should (obligation) | must |
 | should (advice) | we recommend that you ..., or the imperative |
 | may (permission) | can |
-| may, might, could (possibility) | can, possibly |
+| may, might, could (possibility) | can, possibly (keep "could" for the past of "can") |
 | would | will, or rewrite in the present tense |
 
 Keep the strength of the original. Do not turn "might" into a certain statement.
@@ -97,7 +97,7 @@ Keep the strength of the original. Do not turn "might" into a certain statement.
 
 | Instead of | Write |
 |---|---|
-| however | but |
+| however | but (strict mode; "however" is fine in 80% mode) |
 | therefore, hence | thus, as a result |
 | furthermore, moreover, additionally | also, or start a new sentence |
 | since (reason) | because |
@@ -142,7 +142,6 @@ Keep the strength of the original. Do not turn "might" into a certain statement.
 | numerous | many |
 | portion | part |
 | significant | large, important |
-| sufficient | sufficient (approved) |
 
 ## 9. Phrasal verbs
 

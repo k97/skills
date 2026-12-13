@@ -1,6 +1,6 @@
 # Strict mode
 
-Read this file when the user asks for full ASD-STE100 style ("strict", "100%", "full STE", "compliant"), or when the text is a procedure, a safety instruction or maintenance documentation.
+Read this file when the user asks for full ASD-STE100 style ("strict", "100%", "full STE", "compliant"), or asks for STE and the text is a procedure, a safety instruction or maintenance documentation.
 
 These are paraphrases of the ASD-STE100 Issue 9 rule sections. They are not the official text. For real compliance work, the writer needs the official specification and its dictionary (free from https://www.asd-ste100.org), and training. Never say the result "is STE-compliant". Say "written in STE style".
 
@@ -34,6 +34,7 @@ These are paraphrases of the ASD-STE100 Issue 9 rule sections. They are not the 
 ## 3. Verbs
 
 - Permitted forms: infinitive, imperative, simple present, simple past, simple future ("will"), and the past participle as an adjective only ("the installed module", "the module is installed" as a state).
+- Modal verbs: "can" for possibility, ability and permission, "must" for obligation, "will" for the future. "Could" is allowed only as the past of "can" ("The pump could not start."). A third-party reproduction of the Issue 9 dictionary lists CAN with the forms CAN and COULD; the official dictionary was not checked.
 - Do not use perfect tenses ("has opened", "had been"), progressive tenses ("is running"), or modal-plus-passive forms ("can be adjusted", "is to be installed").
 - Use "-ing" forms only as part of a technical noun ("logging level") or in titles.
 - Use the active voice in procedures. In descriptions, use the passive only if you do not know the actor.
@@ -103,7 +104,7 @@ Go through this list before you return strict-mode text:
 - [ ] No semicolons. No contractions. No Latin abbreviations.
 - [ ] No noun stack longer than three words.
 - [ ] "Check" and "test" are used as nouns only.
-- [ ] Modal verbs are only "can", "must" and "will".
+- [ ] Modal verbs are only "can" (and "could" as its past), "must" and "will".
 - [ ] Each thing has one name across the whole text.
 - [ ] Warnings and cautions come before the step they protect.
 - [ ] Every fact, number and identifier from the source is still there, at the same strength.

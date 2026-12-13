@@ -12,6 +12,10 @@ docs/plans/
 .idea/
 .vscode/
 
+# Python bytecode from the ste80 checker tests
+__pycache__/
+*.pyc
+
 # Node (in case a test project lands here)
 node_modules/
 

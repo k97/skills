@@ -1,7 +1,13 @@
 # Third-party notices
 
+This skill is a fork of Dodaios/ste80-humanizer
+(https://github.com/Dodaios/ste80-humanizer), taken at commit
+dc94757522792c4af70371a81a01465a6079ec28 and modified by k97. Its MIT notice,
+Copyright (c) 2026 Dodaios, is kept in LICENSE in this folder.
+
 Pass 1 of SKILL.md (the catalog of 26 AI writing patterns, their order and
-their descriptions) is adapted from blader/humanizer:
+their descriptions) is adapted from blader/humanizer v5.0.0
+(https://github.com/blader/humanizer):
 
 ```
 MIT License
