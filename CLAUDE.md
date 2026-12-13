@@ -15,7 +15,7 @@ Multi-skill collection built on the [Agent Skills](https://agentskills.io) stand
 
 ## Gates
 
-Run the `stage-gate` skill at each boundary, even when the work looks finished — dispatch a fresh reviewer, do not gate your own work: plan written → `--plan`, code written before push → `--dev`, merged → `--release`.
+Run the `stage-gate` skill at each boundary unless the change is trivial, with a reviewer other than the author where possible: plan written → `--plan`, code written before merge → `--dev`. After a merge, offer `--hygiene`; run it only if the user says yes.
 
 Gate commits: auto
 

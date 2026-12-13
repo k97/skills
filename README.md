@@ -4,7 +4,7 @@ Agent Skills for AI coding agents, built on the [Agent Skills](https://agentskil
 
 | Skill | What it does |
 | --- | --- |
-| [**`stage-gate`**](skills/stage-gate/) | Quality gates at the three feature-cycle boundaries: plan review (`--plan`), diff review (`--dev`), post-merge hygiene (`--release`). Karpathy-style guardrails + memory-file (CLAUDE.md / AGENTS.md) progressive disclosure. Agent-agnostic. |
+| [**`stage-gate`**](skills/stage-gate/) | Quality gates at the three feature-cycle boundaries: plan review (`--plan`), diff review (`--dev`), post-merge hygiene (`--hygiene`, on request, diff-first). Karpathy-style guardrails + memory-file (CLAUDE.md / AGENTS.md) progressive disclosure. Agent-agnostic. |
 | [**`apple-appicon`**](skills/apple-appicon/) | Apple platform app icons (iOS, iPadOS, macOS, visionOS) from one source image, HIG as the north star. Validates the source, then generates appiconsets, `.icns`, visionOS stacks, and Tauri's full set with the dock-icon margin fix. Agent-agnostic. |
 | [**`discoverability`**](skills/discoverability/) | Technical SEO audit → GEO (AI-citation) review → applies the fixes in your codebase. Ships scripts that trace redirect loops and lint JSON-LD. |
 | [**`macos-app-performance`**](skills/macos-app-performance/) | Benchmark and review one macOS app against Apple's published thresholds — hangs, responsiveness, launch, CPU, memory, energy — with an optional baseline for regression checks. Careful about which Apple guidance is macOS and which is iOS-only. |
@@ -47,19 +47,20 @@ Start a new session and `/stage-gate` is available.
 
 # stage-gate
 
-One skill, three gates, each run at the boundary it is named after: after **planning**, after **development**, after **merge or release**. It combines two ideas that turn out to feed each other: [Karpathy-style guardrails](https://github.com/forrestchang/andrej-karpathy-skills) against common LLM coding mistakes, and `reclaude`-style [progressive-disclosure](https://agentskills.io) hygiene for CLAUDE.md.
+One skill, three gates, each run at the boundary it is named after: after **planning**, after **development**, after **merge**. It combines two ideas that turn out to feed each other: [Karpathy-style guardrails](https://github.com/multica-ai/andrej-karpathy-skills) against common LLM coding mistakes, and `reclaude`-style [progressive-disclosure](https://agentskills.io) hygiene for CLAUDE.md.
 
 ## Usage
 
 ```bash
 /stage-gate --plan                    # gate the plan before any code is written
 /stage-gate --plan docs/plans/x.md    # ...or point it at a specific plan file
-/stage-gate --dev                     # review the diff before push or PR
-/stage-gate --release                 # after merge: capture lessons, keep CLAUDE.md lean and armed
-/stage-gate                           # no flag: infers the gate from git state and context
+/stage-gate --dev                     # review the branch's diff against its base before merge
+/stage-gate --dev --base develop      # ...against a named base branch
+/stage-gate --hygiene                 # after merge: propose lessons and memory-file fixes as a diff, apply what you approve
+/stage-gate                           # no flag: infers --plan or --dev from git state and context, else asks
 ```
 
-It also triggers on plain language: _"review my plan"_, _"gate this diff"_, _"is this overcomplicated"_, _"post-merge hygiene"_, _"capture lessons"_, _"CLAUDE.md is too long"_.
+It also triggers on plain language: _"review my plan"_, _"any assumptions I missed"_, _"gate this diff"_, _"is this overcomplicated"_, _"capture lessons"_. `--release` is the pre-0.4 name for `--hygiene`; it still works when typed, and is never inferred.
 
 ### Prompts that load it
 
@@ -69,21 +70,21 @@ Copy-paste, or say something close. You do not need the flags.
 
 > Review my plan before we build. Check `docs/plans/2026-08-30-csv-export.md` — anything I haven't stated? What assumptions is this plan resting on?
 
-**Gate the diff — after coding, before push**
+**Gate the diff — after coding, before merge**
 
-> Gate this diff before I push. Is this overcomplicated? Did I touch more than the request needed?
+> Gate this diff. Is this overcomplicated? Did I touch more than the request needed?
 
-**Hygiene — after merge or release**
+**Hygiene — after merge, when you ask**
 
-> Verify and release. _(runs `--dev` then `--release`)_ Wrap up this feature. Capture what this cycle taught us. CLAUDE.md is getting long.
+> We merged. Capture what this cycle taught us. `/stage-gate --hygiene`
 
 **Day zero, on a fresh repo**
 
-> Set up CLAUDE.md for this repo. _(run right after `/init`)_
+> `/stage-gate --hygiene` _(run right after `/init`)_
 
 The plan gate takes a path, so _"review the plan at `docs/plans/x.md`"_ targets a file directly rather than whatever is left in the conversation.
 
-You should not have to remember any of that, though. `--release` installs a four-line **gate-trigger block** into your CLAUDE.md, naming the three boundaries — so the gates fire from where the work actually is, not from you recalling the right phrase at the moment the work looks done.
+You should not have to remember any of that, though. `--hygiene` offers a short **gate-trigger block** for your CLAUDE.md (or a personal file, if the CLAUDE.md is shared) naming the boundaries — so `--plan` and `--dev` fire from where the work actually is, and the agent offers `--hygiene` after a merge instead of you recalling the right phrase at the moment the work looks done.
 
 ## Example prompts
 
@@ -95,37 +96,37 @@ One feature cycle, three gates:
 
 > Before I build this: check my plan for unstated assumptions, and make sure every step has a success criterion you could actually run.
 
-**After coding — before push or PR:**
+**After coding — before merge:**
 
 > `/stage-gate --dev`
 
-> Review my diff before I push — is any of this overcomplicated? Did I change anything the task didn't need?
+> Review my diff — is any of this overcomplicated? Did I change anything the task didn't need?
 
 > Gate this branch against main.
 
-**After merge or release:**
+**After merge:**
 
-> We just merged the export feature. `/stage-gate --release`
+> We just merged the export feature. `/stage-gate --hygiene`
 
 > Capture what we learned this cycle and check CLAUDE.md is still lean.
 
 **Day zero — new repo or right after `/init`:**
 
-> Set up CLAUDE.md for this repo.
+> `/stage-gate --hygiene` on a fresh repo: propose a CLAUDE.md, a Verification section and the guardrails.
 
-> I just ran `/init` and the generated CLAUDE.md is huge. `/stage-gate --release`
+> I just ran `/init` and the generated CLAUDE.md is huge. `/stage-gate --hygiene`
 
 **When you're not sure which gate applies:**
 
-> `/stage-gate` — it reads the git state and the conversation, tells you which gate it picked, and runs it.
+> `/stage-gate` — it reads the git state and the conversation, tells you which gate it picked, and runs it. It picks only `--plan` or `--dev`; with nothing to go on, it asks.
 
 ## The three gates
 
 | Flag | Gate | When | Writes |
 | --- | --- | --- | --- |
 | `--plan` | Plan review — assumptions surfaced, scope traceable, success criteria runnable | after planning, before code | its report, to `docs/reviews/` |
-| `--dev` | Diff review — Simplicity / Surgical / Verification lenses over every hunk | before push or PR | its report, to `docs/reviews/` |
-| `--release` | Hygiene — capture the cycle's lessons into `.claude/rules/`, keep CLAUDE.md lean | after merge or release | memory file and rules |
+| `--dev` | Diff review — Simplicity / Surgical / Verification lenses over every hunk of the branch against its base, untracked files included | before merge | its report, to `docs/reviews/` |
+| `--hygiene` | Hygiene — capture the cycle's lessons as rules, keep CLAUDE.md lean; every change proposed as a diff first | after merge, when you ask | memory file and rules, once you approve |
 
 **Committing is a project preference.** Each gate reads one line under `## Gates` in your memory file:
 
@@ -134,28 +135,28 @@ Gate commits: auto    # commit what each gate run wrote, nothing else
 Gate commits: off     # leave it in the working tree for you
 ```
 
-If it is not set there or in your global instructions, the first gate run asks once and records your answer. Under `auto` the gate snapshots the tree first and never commits a file you already had uncommitted edits in, commits with a pathspec so your other staged work is left out, follows the repo's commit-message style, and never pushes or skips hooks. The report in the conversation ends with a `Commit:` line saying what happened. Details: [`references/gate-output.md`](skills/stage-gate/references/gate-output.md).
+If it is not set there or in your global instructions, the first gate run in a session asks; `--plan` and `--dev` keep the answer for that session, and `--hygiene` proposes recording it. Under `auto` the gate snapshots the tree first and never commits a file you already had uncommitted edits in, commits with a pathspec so your other staged work is left out, follows the repo's commit-message style, and never pushes or skips hooks. The report in the conversation ends with a `Commit:` line saying what happened. Details: [`references/gate-output.md`](skills/stage-gate/references/gate-output.md).
 
 There is deliberately no `--full`: the gates run at different moments in the cycle, so chaining them never matches a real invocation.
 
-`--release` also doubles as the day-zero bootstrap: run it once right after `/init` — it creates CLAUDE.md from the target shape if missing, prunes the auto-generated bloat if not, and seeds `.claude/rules/coding-guardrails.md` from the start.
+`--hygiene` also doubles as the day-zero bootstrap: run it once right after `/init` — it proposes a CLAUDE.md from the target shape if there is none, flags the auto-generated bloat if there is, and offers the coding guardrails. Nothing is written until you approve.
 
-**Agent-agnostic**, like the [upstream Karpathy guidelines](https://github.com/forrestchang/andrej-karpathy-skills): the skill format is the cross-agent [Agent Skills](https://agentskills.io) standard, and the hygiene gate detects and targets whichever memory file the repo uses — `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex, Cursor, Antigravity), `GEMINI.md` (Gemini CLI), or `.github/copilot-instructions.md` (GitHub Copilot) — same thresholds, same refactor, rules written to that agent's location. Multi-agent repos with a canonical `AGENTS.md` and symlinks get edited at the canonical file only.
+**Agent-agnostic**, like the [upstream Karpathy guidelines](https://github.com/multica-ai/andrej-karpathy-skills): the skill format is the cross-agent [Agent Skills](https://agentskills.io) standard, and the hygiene gate detects and targets whichever memory file the repo uses — `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex, Cursor, Antigravity), `GEMINI.md` (Gemini CLI), or `.github/copilot-instructions.md` (GitHub Copilot) — same thresholds; what moves out of the memory file depends on how that agent loads rules. Multi-agent repos with a canonical `AGENTS.md` and symlinks or an `@AGENTS.md` import get edited at the canonical file only; a repo with two separate files is asked which one is canonical.
 
 What the skill needs from its host — memory file, rules location, a fresh reviewer, invocation, init command, argument passing — is stated once as a capability matrix in [`references/agents.md`](skills/stage-gate/references/agents.md), with a detect-don't-assume rule so agents outside the table degrade rather than break. Be aware that **Claude Code is the only column exercised end to end**; the rest are written from each agent's documented behaviour and should be read as designed-for, not proven.
 
-The feedback loop is the point: findings that keep recurring in `--dev` reviews are exactly what `--release` distills into `.claude/rules/`, and the hygiene pass keeps those rules lean enough that they stay loaded and get read. The `--release` gate is built to no-op fast (line-count triage first), so running it every cycle costs almost nothing.
+The feedback loop is the point: findings that keep recurring in the `--dev` reports under `docs/reviews/` are exactly what `--hygiene` distills into rules, and the hygiene pass keeps the memory file under the 200 lines Claude Code's docs recommend. In Claude Code it moves rules out only with `paths:` scoping, since an unscoped `.claude/rules/` file loads at launch anyway. The gate is built to no-op fast (line-count triage first), so running it every cycle costs almost nothing.
 
-The preventive half of the guardrails belongs in your project's CLAUDE.md — the hygiene gate checks it is there and adds `.claude/rules/coding-guardrails.md` if not. The skill gates compliance at the boundaries; it does not replace always-on guidelines.
+The preventive half of the guardrails belongs in your project's CLAUDE.md — the hygiene gate checks it is there and offers [`references/coding-guardrails.md`](skills/stage-gate/references/coding-guardrails.md) if not. The skill gates compliance at the boundaries; it does not replace always-on guidelines.
 
 ## Credits
 
 Assembled by [@k97](https://github.com/k97), drawing on:
 
-- **[forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills)** (MIT) — derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls; the source of the `--plan` and `--dev` lenses
-- **`reclaude`** — the progressive-disclosure CLAUDE.md refactoring workflow behind `--release`
+- **[multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)** (formerly forrestchang/andrej-karpathy-skills; MIT as stated in its README and skill frontmatter, no LICENSE file) — derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls; the source of the `--plan` and `--dev` lenses and the guardrails
+- **`reclaude`** by Brian Lovin — the progressive-disclosure CLAUDE.md refactoring idea behind `--hygiene`; its original repo is gone and no licence was found, so its lists are followed in structure but reworded. Details: [`references/sources.md`](skills/stage-gate/references/sources.md)
 
-`stage-gate` adds the three-boundary framing, gate inference from git state, and the `--dev` → `--release` lessons loop. For narrower single-purpose takes on each gate, see [garrytan/gstack](https://github.com/garrytan/gstack) (`plan-eng-review`, `review`) and [AlexZio00/claude-code-skills](https://github.com/AlexZio00/claude-code-skills) (`pre-push`, `goal-lock`, `doc-drift`).
+`stage-gate` adds the three-boundary framing, gate inference from git state, and the `--dev` → `--hygiene` lessons loop. For narrower single-purpose takes on each gate, see [garrytan/gstack](https://github.com/garrytan/gstack) (`plan-eng-review`, `review`) and [AlexZio00/claude-code-skills](https://github.com/AlexZio00/claude-code-skills) (`pre-push`, `goal-lock`, `doc-drift`).
 
 ---
 
@@ -483,7 +484,9 @@ k97/skills
     │   └── references/
     │       ├── plan-gate.md          # --plan checklist
     │       ├── diff-review.md        # --dev lenses
-    │       └── memory-hygiene.md     # --release triage + refactor
+    │       ├── memory-hygiene.md     # --hygiene triage + refactor
+    │       ├── coding-guardrails.md  # guardrails text --hygiene offers
+    │       └── ...                   # agents, reviewer separation, gate output, sources
     ├── apple-appicon/
     │   ├── SKILL.md
     │   ├── references/

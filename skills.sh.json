@@ -4,7 +4,7 @@
   "groupings": [
     {
       "title": "Workflow",
-      "description": "Quality gates for the plan, the diff and the merge, run by a fresh reviewer.",
+      "description": "Quality gates for the plan, the diff and the merge, run by a reviewer other than the author where the host allows.",
       "skills": ["stage-gate"]
     },
     {

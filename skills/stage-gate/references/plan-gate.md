@@ -1,21 +1,20 @@
 # Gate 1 — plan review checklist
 
-Run against the plan the discovery procedure below resolves — a file under `docs/plans/`, a plan-mode plan, or a written proposal. The gate exists because assumptions are cheapest to fix before any code exists — every unstated assumption that survives this gate becomes a `--dev` finding or a rewrite later.
+Run against the plan the procedure below resolves — a plan in the conversation, a plan-mode plan, or a file the user named. The gate exists because assumptions are cheapest to fix before any code exists — every unstated assumption that survives this gate becomes a `--dev` finding or a rewrite later.
 
 ## Finding the plan
 
-The plan is often a file, not a conversation turn. In priority order:
+In priority order:
 
-1. **An explicit path** passed to the skill.
-2. **A plan file this conversation wrote or referenced** — take the path and re-read the file.
-3. **The repo's convention** — `docs/plans/`, `docs/superpowers/plans/`, `specs/`, or wherever the memory file says plans live. Newest file matching the work in hand; if several match, ask which.
-4. **A plan in the conversation** — a plan-mode plan or written proposal. Last resort, not first.
+1. **An explicit path** passed to the skill → read that file.
+2. **A plan file this conversation wrote, named or referenced** → take the path and re-read the file from disk. A file beats the conversation's copy of it: if context holds only a summary, summaries smooth over exactly the hedges and half-decisions this gate looks for.
+3. **A plan pasted or written in this conversation, with no file behind it** — a plan-mode plan, a proposal, or text the user pasted. That text is the artifact; gate it verbatim, not a summary of it. Don't go looking for files.
+4. **Nothing in the conversation and nothing named** → if the repo's plan folders (`docs/plans/`, `docs/superpowers/plans/`, `specs/`, or wherever the memory file says plans live) hold candidates, list the newest few and ask which one. Never pick one silently: a stale plan file is worse than none.
 5. **Nothing found** → say so and stop. There is nothing to gate.
 
-Two rules outrank that ordering:
+**Name the artifact you gated** in the output — its path, or "plan in conversation". A gate pointed at the wrong thing should be visible in one line.
 
-- **A file beats the conversation's copy of it.** Always re-read from disk. If context holds only a summary, that is the strongest reason to go to the file: summaries smooth over exactly the hedges and half-decisions this gate looks for, so gating one produces a confident false pass.
-- **Name the artifact you gated, with its path,** in the output. A gate pointed at the wrong thing should be visible in one line.
+The original request the plan is checked against comes from [reviewer-separation.md](reviewer-separation.md). When the plan was pasted with no request of its own, the plan's stated goal is the request, and the interpretation check asks whether that goal admits more than one reading.
 
 ## Checks
 
@@ -52,6 +51,6 @@ Then the findings (unstated assumptions, silent interpretation picks, speculativ
 - **Ready to build** — no blocking findings.
 - **Needs answers** — list the blocking questions, one line each, in the order they block.
 
-Save the report, and commit it if the preference says to, per [gate-output.md](gate-output.md); deliver the verdict, and stop. Implementing is the next phase, not this gate.
+The orchestrator saves the report, and commits it if the preference says to, per [gate-output.md](gate-output.md); the reviewer only returns it. Deliver the verdict and stop. Implementing is the next phase, not this gate.
 
 Who runs this gate: [reviewer-separation.md](reviewer-separation.md).
