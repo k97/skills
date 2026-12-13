@@ -194,7 +194,10 @@ IRREGULAR_PARTICIPLES = {
     "risen", "shaken", "spoken", "stolen", "sworn", "torn", "worn", "beaten", "bitten", "bound",
     "hung", "strung", "led", "fed", "met", "shut", "split", "spread", "struck", "stuck", "run",
     "set", "put", "cut", "seen", "overridden", "withdrawn", "understood", "won", "slid", "lit",
+    "woven", "proven", "thrown", "blown", "flown", "sewn", "mistaken", "forbidden",
 }
+# Prefixed forms of these also count: overwritten, undertaken, overthrown.
+PARTICIPLE_ENDINGS = tuple(w for w in IRREGULAR_PARTICIPLES if len(w) >= 5 and w.endswith(("en", "wn")))
 
 # Words that end in "-ed" but are not participles.
 ED_NOT_PARTICIPLE = {
@@ -207,7 +210,7 @@ def is_participle(word: str) -> bool:
     w = word.lower()
     if w in NOT_PARTICIPLE or w in ED_NOT_PARTICIPLE:
         return False
-    if w in IRREGULAR_PARTICIPLES:
+    if w in IRREGULAR_PARTICIPLES or w.endswith(PARTICIPLE_ENDINGS):
         return True
     if not w.endswith("ed") or len(w) < 4:  # "red", "bed"
         return False
@@ -267,7 +270,7 @@ HEDGE_FAMILIES = [
      (r"(?:may|might|could) (?:need|have) to", r"if (?:needed|necessary)", r"when needed")),
     ("in most cases", (r"in most cases",),
      (r"in most cases", r"in many cases", r"most of the time", r"usually", r"typically", r"generally", r"mostly")),
-    ("up to", (r"up to(?! date)",), (r"up to(?! date)", r"at most", r"as much as", r"a maximum of")),
+    ("up to", (r"up to(?=\s+[$~]?\d)",), (r"up to", r"at most", r"as much as", r"a maximum of")),
     ("typically", (r"typically", r"usually", r"generally", r"normally"),
      (r"typically", r"usually", r"generally", r"normally", r"in most cases", r"often")),
     ("often", (r"often", r"frequently"), (r"often", r"frequently", r"usually", r"typically")),
@@ -534,10 +537,13 @@ def _number_key(token: str) -> str:
     return num + UNIT_ALIASES.get(unit, unit)
 
 
-def _hedge_family(token: str) -> str | None:
+def _hedge_family(text: str, start: int, end: int) -> str | None:
+    """The qualifier family of the token at text[start:end], or None if it is not a qualifier there."""
     for name, src, _ in HEDGE_FAMILIES:
-        if any(re.fullmatch(alt, token) for alt in src):
-            return name
+        for alt in src:
+            m = re.compile(alt, re.I).match(text, start)
+            if m and m.end() == end:
+                return name
     return None
 
 
@@ -548,7 +554,7 @@ def _extract_fidelity_items(text: str) -> dict:
     urls: list[tuple[int, str, str]] = []
     numbers: list[tuple[int, str, str]] = []
     quotes: list[tuple[int, str, str]] = []
-    hedges: list[tuple[int, str, str]] = []
+    hedges: list[tuple[int, str, str, str | None]] = []
 
     for no, raw_line in prose:
         excerpt = raw_line.strip()[:100]
@@ -582,7 +588,8 @@ def _extract_fidelity_items(text: str) -> dict:
             numbers.append((no, _number_key(m.group(0)), excerpt))
 
         for m in HEDGE_TOKEN_RE.finditer(clean):
-            hedges.append((no, " ".join(m.group(0).lower().split()), excerpt))
+            tok = " ".join(m.group(0).lower().split())
+            hedges.append((no, tok, excerpt, _hedge_family(clean, m.start(), m.end())))
 
     return {
         "fenced": fenced,
@@ -662,9 +669,9 @@ def compare_texts(original: str, rewrite: str) -> list[Finding]:
     # 6. Qualifiers, counted. Each one in the original needs its own counterpart in the rewrite
     # ('might fail' -> 'can fail' passes; 'fails' flags). Words like 'can' that the original
     # already had without hedging are taken out of the pool first.
-    sources = [(line, tok, excerpt, _hedge_family(tok)) for line, tok, excerpt in orig["hedges"]]
+    sources = orig["hedges"]
     baseline = Counter(tok for _, tok, _, fam in sources if fam is None)
-    pool = Counter(tok for _, tok, _ in rew["hedges"]) - baseline
+    pool = Counter(tok for _, tok, _, _ in rew["hedges"]) - baseline
     keep_by_family = {name: keep for name, _, keep in HEDGE_FAMILIES}
     for line, tok, excerpt, fam in sources:
         if fam is None:

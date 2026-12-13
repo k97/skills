@@ -57,6 +57,9 @@ class TestTenseRegexes(unittest.TestCase):
     def test_real_passives_still_flagged(self) -> None:
         self.assertIn("passive", rules("The token is validated by the gateway.\n"))
         self.assertIn("passive", rules("The file is written by the job.\n"))
+        for text in ("The file was overwritten.", "The cloth is woven by hand.", "The fix is proven.",
+                     "The work is undertaken by the team."):
+            self.assertIn("passive", rules(text + "\n"), text)
 
     def test_has_plus_non_participle_is_not_perfect(self) -> None:
         self.assertNotIn("perfect-tense", rules("She has often said so. He has children.\n"))
@@ -148,6 +151,9 @@ class TestCompareFixes(unittest.TestCase):
                         if f.rule == "fidelity-certainty")
         for lost in ("in most cases", "up to", "may"):
             self.assertIn(lost, msgs)
+
+    def test_up_to_without_a_number_is_not_a_qualifier(self) -> None:
+        self.assertEqual(ste_check.compare_texts("Sign up to the mailing list.\n", "Join the mailing list.\n"), [])
 
     def test_dropped_typically(self) -> None:
         findings = ste_check.compare_texts("The job typically takes 10 minutes.\n", "The job takes 10 minutes.\n")

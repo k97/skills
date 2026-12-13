@@ -139,17 +139,17 @@ Be careful here. If the source is uncertain, keep the uncertainty. "This might f
 |---|---|
 | utilize, leverage | use |
 | perform, conduct, accomplish, carry out | do |
-| ensure, verify | make sure |
+| verify; ensure (strict mode) | make sure |
 | commence, initiate, begin | start |
 | terminate | stop |
 | facilitate, enable, allow, permit | let, help |
-| provide | give |
+| provide (strict mode) | give |
 | indicate | show |
 | obtain, acquire, achieve | get |
 | prior to | before |
 | due to | because of |
 | in order to | to |
-| however | but |
+| however (strict mode) | but |
 | therefore | thus, as a result |
 | additional, further | more |
 | approximately | about (80% mode) / approximately (strict) |

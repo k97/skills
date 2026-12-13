@@ -19,17 +19,17 @@ Per-skill versions live in each `SKILL.md` under `metadata.version`. This file l
   - Checker tells: contracted "isn't just X, it's Y", "it's not a X, it's Y", "and fostering" riders, "let me know what you think", en dash as sentence glue. Curly apostrophes are normalised before matching; "let's" is a contraction in strict mode. Swap words match inflected forms (leverages, utilizing, showcased).
   - `--compare` counts each qualifier ("in most cases", "up to", "may need to", "typically", "often", "approximately") instead of passing when any hedge survives; it captures spaced units ("300 seconds" vs "300 ms"); inline code moved into a fenced block counts as kept.
   - The description credits the 26-tell catalog of blader/humanizer v5.0.0, drawn from Wikipedia's Signs of AI writing (Wikipedia has no numbered list), and leads with when to use the skill.
-  - Passive, perfect and modal-passive checks need a real participle; "is red", "is indeed", "is significant", "has often", "has children" and "is interesting" no longer match.
+  - Passive, perfect and modal-passive checks need a real participle (-ed, or a listed irregular form and its prefixed forms such as "overwritten"); "is red", "is indeed", "is significant", "has often", "has children" and "is interesting" no longer match. "Up to" counts as a qualifier in `--compare` only before a number.
   - Sentence limits judge a leading "If/When/Before" clause by its main clause; Verify, Check, Ensure, Abort, Wait and Announce count as instructions.
   - Quoted text is not linted, headings are their own unit and may use "-ing", and an unclosed code fence gives an `unclosed-fence` finding instead of hiding the rest of the file. One line parser replaces three.
   - Strict STE needs an explicit request, or an STE request on procedure text.
   - "however" is a strict-mode rule only; the checker flags however, via, whether, provide and ensure only with `--strict`, so a clean 80% rewrite can exit 0.
-  - Strict mode allows "could" as the past of "can" (the CAN entry of the Issue 9 dictionary, checked in a third-party reproduction). Strict no longer flags "main", "follow" or the month "May"; "linked to from" is not vague association.
+  - Strict mode allows "could" as the past of "can" (the CAN entry of the Issue 9 dictionary, checked in a third-party reproduction). The checker still flags every "could" under `--strict`, since it cannot tell past ability from possibility, and its message now says "could" is fine as the past of "can". Strict no longer flags "main", "follow" or the month "May"; "linked to from" is not vague association.
   - Word counts treat "e.g.", `./rollback.sh` and `Ctrl+C` as one word; sentences do not split on U.S., Jan., Fig. and similar.
   - §8 dashes: one dash is weak alone, and the user's own pasted writing is the voice sample. §12 stock words: weak alone, a cluster is a tell. "It's important to note" is now listed under §4.
-  - "Fiction is exempt" from "add nothing" now covers only new fiction, never a user's own story. "You already know the spec" is cut.
+  - "Fiction is exempt" from "add nothing" now covers only new fiction, never a user's own story. "You already know the spec" is cut. `word-swaps.md` loses its no-op "sufficient → sufficient" row.
   - Not shipped: upstream's plugin manifests, CI workflow, AGENTS.md, README and the third-party `assets/ste100-overview.png`. The README content is a section of this repo's README; the image is linked at its source.
-  - 30 new detection tests (`tests/test_detection.py`); new and stricter evals under `evals/ste80-*`.
+  - 31 new detection tests (`tests/test_detection.py`); eight evals under `evals/ste80-*`, four adapted from upstream with stricter graders and four new.
 
 ## 2026-11-25
 
