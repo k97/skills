@@ -4,11 +4,27 @@ Review the diff, not the codebase. Pre-existing problems outside the changed lin
 
 ## Establishing the diff
 
-1. `git status` + `git diff` + `git diff --staged` — if there is uncommitted work, that is the diff.
-2. Otherwise the branch: `git diff <base>...HEAD` where `<base>` is the `--base` argument, else the repo's default branch (`git remote show origin` or the obvious `main`/`master`).
-3. No diff anywhere → say so and stop; there is nothing to gate.
-4. Leave out `docs/reviews/`, which holds the gates' own reports: add `-- . ':!docs/reviews'` to each status and diff command, and give `git status` `--untracked-files=all` so an untracked folder isn't hidden behind one `?? docs/` line.
-5. Pin it. Record the commit you resolved (`git rev-parse HEAD`) and review against that, not against a branch that may move while you read. Report the ref in the output — a verdict on a tree that no longer exists is worse than no verdict.
+The diff is everything this branch changes against its base: commits ahead of the base, staged and unstaged edits, and untracked files. `git diff` alone misses commits; `git diff <base>...HEAD` alone misses uncommitted work; neither shows untracked files.
+
+1. **Find the base**, without the network:
+   1. the `--base <branch>` argument;
+   2. else `git symbolic-ref --short refs/remotes/origin/HEAD` (prints e.g. `origin/main`);
+   3. else `origin/main` or `origin/master`, whichever `git rev-parse --verify -q` finds;
+   4. else (no remote, or none of these exists) ask the user which branch to diff against.
+
+   Diff against the remote-tracking ref, not the local branch, which may be stale. Don't fetch; say in the report that the base is as of the last fetch.
+2. **The diff:** `base=$(git merge-base HEAD <base>)`, then `git diff "$base" -- . ':!docs/reviews'`. That compares the merge-base with the working tree, so it covers commits, staged and unstaged edits in one. If `git merge-base` fails (unrelated histories), say so and stop.
+3. **Untracked files:** `git ls-files --others --exclude-standard -- . ':!docs/reviews'`, and read each one in full; they are new files the diff doesn't show. (`git add -N <path>` would make them appear in `git diff`, but it changes the index; if you use it, undo it with `git reset -- <path>` before the gate commits anything.)
+4. **No diff and no untracked files** → say so and stop; there is nothing to gate.
+5. `docs/reviews/` is left out above because it holds the gates' own reports.
+6. **Pin it.** Record `git rev-parse --short HEAD` and a hash of the reviewed content, and put both in the report — a verdict on a tree that no longer exists is worse than no verdict:
+
+   ```sh
+   u=$(git ls-files --others --exclude-standard -- . ':!docs/reviews')
+   { git diff "$base" -- . ':!docs/reviews'; printf '%s\n' "$u"; [ -n "$u" ] && printf '%s\n' "$u" | git hash-object --stdin-paths; } | git hash-object --stdin | cut -c1-12
+   ```
+
+   Verified on git 2.54: the hash changes when an untracked file's content changes.
 
 Read every hunk. A stat summary is not a review.
 
@@ -35,8 +51,8 @@ Touch only what the request requires; clean up only your own mess.
 
 The work is done when verified, not when written.
 
-- Were the repo's checks run — tests, lint, typecheck, build? Check the `## Verification` section of the repo's agent memory file (CLAUDE.md, AGENTS.md, GEMINI.md, or Copilot instructions) for the canonical list; run them if cheap, and report any that were skipped and why.
-- If Gate 1 produced success criteria, walk them: each one met, with evidence?
+- Were the repo's checks run — tests, lint, typecheck, build? The orchestrator runs the commands in the memory file's `## Verification` section before dispatch and hands the reviewer their output ([reviewer-separation.md](reviewer-separation.md)); the reviewer runs nothing. Report any check that was skipped or failed, and why.
+- If the latest `--plan` report for this work is among the inputs, walk its success criteria: each one met, with evidence?
 - New behavior with no test exercising it is a finding when the repo has a test suite the change plausibly belongs in.
 
 ## Output
@@ -51,8 +67,8 @@ Why: <one sentence>
 Suggested action: <minimal change>
 ```
 
-Close with `# | Finding | Lens | Blocks push?` and a verdict: **Ship** (no blocking findings) or **Trim first** (blocking findings listed in order).
+Close with `# | Finding | Lens | Blocks merge?` and a verdict: **Ship** (no blocking findings) or **Trim first** (blocking findings listed in order).
 
-This gate saves its report per [gate-output.md](gate-output.md). It does not edit the code under review. Findings that keep recurring across cycles are exactly what Gate 3 distills into the agent's rules location — note repeat offenders so the hygiene pass can pick them up.
+The orchestrator saves the report per [gate-output.md](gate-output.md); the reviewer only returns it. Nobody edits the code under review in this gate. Findings that recur across cycles are what `--hygiene` reads from `docs/reviews/` and distills into rules.
 
 Who runs this gate: [reviewer-separation.md](reviewer-separation.md).

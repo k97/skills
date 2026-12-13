@@ -2,6 +2,17 @@
 
 Per-skill versions live in each `SKILL.md` under `metadata.version`. This file lists what changed and when.
 
+## 2026-12-13
+
+- **stage-gate 0.4.0** — review fixes; `--release` is renamed `--hygiene`. `--release` still works when typed, but neither name is ever inferred from git state.
+  - **`--hygiene`** proposes every change as one diff and writes only what the user approves. It refuses to edit a memory or rules file with uncommitted changes, keeps project gotchas in the root file, and offers a personal file (`CLAUDE.local.md` or the user's global file) when the memory file is shared. Lessons come from the cycle's `docs/reviews/*-dev-*` reports and commits since the last tag or memory-file commit. The guardrails text now ships as `references/coding-guardrails.md`.
+  - **Thresholds** follow Claude Code's docs: refactor above 200 lines (was 100). In Claude Code, rules move out only with `paths:` scoping, because unscoped `.claude/rules/` files load at launch. The agent matrix corrects which hosts auto-load linked rules, notes that Claude Code reads `AGENTS.md` when there is no `CLAUDE.md`, and handles repos with both files.
+  - **`--dev`** reviews the merge-base diff against `origin/<base>`, untracked files included, and pins `HEAD` plus a hash of the diff. The base comes from `--base` or `refs/remotes/origin/HEAD`, with no network call.
+  - **`--plan`** gates a plan in the conversation as-is and reads plan files only when named; outside a git repo it reports inline only.
+  - **Read-only gates** no longer write the memory file: the commit preference is held for the session, and `--hygiene` records it. The reviewer gets a read-only instruction in its prompt, the Verification output, the latest plan report, and a stated source for the original request. There is a fresh headless-process path (`claude -p`, `codex exec`, `gemini -p`) before the author-run fallback.
+  - Also new: a report header template, a trivial-change exception, and a trigger-only description. Attribution is updated: the karpathy-guidelines repo moved to multica-ai and states MIT only in its README; reclaude is credited to Brian Lovin, and none of its text is copied.
+  - New eval: `stage-gate-hygiene-approval`.
+
 ## 2026-11-25
 
 - **stage-gate 0.3.0** — gates save and can commit what they write. `--plan` and `--dev` save their reports to `docs/reviews/`. A `Gate commits: auto | off` line under `## Gates` in the memory file (or the user's global instructions) decides whether each gate run commits the files it wrote; when it is unset, the first run asks once and records the answer. Commits are pathspec-only, skip files the user had already edited, never push or bypass hooks, and are reported as a `Commit:` line. The procedure lives in `references/gate-output.md`. Gate inference ignores `docs/reviews/`, and the `--release` no-op check gains a sixth condition: the preference is set.
