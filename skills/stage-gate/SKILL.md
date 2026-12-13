@@ -34,7 +34,7 @@ Changes confined to `docs/reviews/` (the gates' own reports) or to plan files (t
 
 `--dev` takes `--base <branch>` to name the branch it diffs against; [references/diff-review.md](references/diff-review.md) says how the base is found without it.
 
-Gates may be requested together when the user explicitly asks for two, such as `--dev` then `--hygiene` on a branch about to merge. Run them in cycle order, each with its own artifact, reviewer and verdict; never merge the reports, and let a blocking `--dev` stop the sequence. There is no `--full`: `--plan` never co-occurs with the others, since by the time there is a diff it has passed or been skipped.
+Gates may be requested together when the user explicitly asks for two, such as `--dev` and then, once the branch is merged, `--hygiene`. Run them in cycle order, each with its own artifact, reviewer and verdict; never merge the reports, and let a blocking `--dev` stop the sequence. There is no `--full`: `--plan` never co-occurs with the others, since by the time there is a diff it has passed or been skipped.
 
 Reference paths below resolve against this skill's own directory; the working directory is the user's project.
 

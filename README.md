@@ -154,7 +154,7 @@ The preventive half of the guardrails belongs in your project's CLAUDE.md — th
 Assembled by [@k97](https://github.com/k97), drawing on:
 
 - **[multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)** (formerly forrestchang/andrej-karpathy-skills; MIT as stated in its README and skill frontmatter, no LICENSE file) — derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls; the source of the `--plan` and `--dev` lenses and the guardrails
-- **`reclaude`** by Brian Lovin — the progressive-disclosure CLAUDE.md refactoring idea behind `--hygiene`; its original repo is gone, no licence found, so no text is copied. Details: [`references/sources.md`](skills/stage-gate/references/sources.md)
+- **`reclaude`** by Brian Lovin — the progressive-disclosure CLAUDE.md refactoring idea behind `--hygiene`; its original repo is gone and no licence was found, so its lists are followed in structure but reworded. Details: [`references/sources.md`](skills/stage-gate/references/sources.md)
 
 `stage-gate` adds the three-boundary framing, gate inference from git state, and the `--dev` → `--hygiene` lessons loop. For narrower single-purpose takes on each gate, see [garrytan/gstack](https://github.com/garrytan/gstack) (`plan-eng-review`, `review`) and [AlexZio00/claude-code-skills](https://github.com/AlexZio00/claude-code-skills) (`pre-push`, `goal-lock`, `doc-drift`).
 

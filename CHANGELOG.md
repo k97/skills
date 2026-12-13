@@ -10,7 +10,7 @@ Per-skill versions live in each `SKILL.md` under `metadata.version`. This file l
   - **`--dev`** reviews the merge-base diff against `origin/<base>`, untracked files included, and pins `HEAD` plus a hash of the diff. The base comes from `--base` or `refs/remotes/origin/HEAD`, with no network call.
   - **`--plan`** gates a plan in the conversation as-is and reads plan files only when named; outside a git repo it reports inline only.
   - **Read-only gates** no longer write the memory file: the commit preference is held for the session, and `--hygiene` records it. The reviewer gets a read-only instruction in its prompt, the Verification output, the latest plan report, and a stated source for the original request. There is a fresh headless-process path (`claude -p`, `codex exec`, `gemini -p`) before the author-run fallback.
-  - Also new: a report header template, a trivial-change exception, and a trigger-only description. Attribution is updated: the karpathy-guidelines repo moved to multica-ai and states MIT in its README and skill frontmatter but ships no LICENSE file; reclaude is credited to Brian Lovin, and none of its text is copied.
+  - Also new: a report header template, a trivial-change exception, and a trigger-only description. Attribution is updated: the karpathy-guidelines repo moved to multica-ai and states MIT in its README and skill frontmatter but ships no LICENSE file; reclaude is credited to Brian Lovin; its lists are followed in structure but reworded, as no licence was found.
   - New eval: `stage-gate-hygiene-approval`.
 
 ## 2026-11-25

@@ -14,7 +14,7 @@ This is the only gate that edits the project beyond its own reports, so it **pro
 
 Run this first so the gate stays cheap enough for every cycle:
 
-- the memory file is 200 lines or fewer (counted as in Job 2),
+- the memory file is under 200 lines (counted as in Job 2),
 - a `## Verification` section exists,
 - the coding guardrails are present where the host loads them at startup (the memory file, the personal file the user chose, or a rules file only where row 2 of [agents.md](agents.md) says it loads),
 - the current gate-trigger block is present in the memory file or the personal file (the pre-0.4 wording doesn't count; see below),
@@ -45,14 +45,14 @@ If a lesson is about a tool or framework rather than this project, and would app
 
 | Lines | Proposal |
 | --- | --- |
-| 200 or fewer | No restructure. Propose cutting only what the deletion list below catches. |
-| More than 200 | Propose a split, per the steps below. |
+| Under 200 | No restructure. Propose cutting only what the deletion list below catches. |
+| 200 or more | Propose a split, per the steps below. |
 
 Why 200: Claude Code's memory docs set "under 200 lines per CLAUDE.md file", because longer files cost more context and get followed less. No other vendor in [agents.md](agents.md) publishes a number; this skill uses the same one everywhere.
 
 **Always, regardless of length:**
 
-- A `## Verification` section with runnable commands. If it is missing, discover them (package.json scripts, Makefile, justfile) and propose it. Agents do markedly better when they can check their own work.
+- A `## Verification` section with runnable commands. If it is missing, discover them (package.json scripts, Makefile, justfile) and propose it. An agent that can run the checks catches its own mistakes before the user does.
 - The coding guardrails, always on: a section, or a rules file linked from the memory file, with the text from [coding-guardrails.md](coding-guardrails.md). Propose it, attribution included, when nothing equivalent is present. This is the preventive half of Gates 1 and 2.
 - The gate-trigger block below, in the memory file itself or the personal file the user chose — not in a rules file on a host that doesn't load rules files on its own ([agents.md](agents.md), row 2). Without it the gates only run when someone remembers to ask, and the boundaries are exactly where nobody does.
 
@@ -70,7 +70,7 @@ If the project installed this skill under a different name, use that name. The `
 
 **Earlier wording.** Before 0.4.0 the block read "…plan written → `--plan`, code written before push → `--dev`, merged → `--release`." It fails the no-op check, so the gate always proposes replacing it with the text above: the old one starts the hygiene pass after every merge instead of offering it.
 
-## Refactor steps (more than 200 lines)
+## Refactor steps (200 lines or more)
 
 1. **Find contradictions.** List instructions that conflict; the user picks which one stays.
 2. **Keep the root essentials** in the memory file: a one-line project description; the package manager if it isn't npm; commands the agent can't guess; the project's gotchas and footguns; links to rules files, one line each; `## Gates`; `## Verification`. On a host that doesn't load linked files on its own, every must-follow rule stays too.
@@ -78,7 +78,7 @@ If the project installed this skill under a different name, use that name. The `
    - Claude Code: rules that matter only for part of the codebase go to `.claude/rules/<topic>.md` with `paths:` frontmatter, so they load only when matching files are touched. A rules file without `paths:` loads at launch like CLAUDE.md, and an `@` import loads with the file that imports it; neither saves anything, so whole-project rules stay put or get cut.
    - Hosts that don't load linked files: only reference material that is fine to read on demand (architecture notes, workflow docs) moves out.
    - Hosts that always load their rules files (Gemini `@` imports, Copilot `applyTo: "**"`, Cursor `alwaysApply`): moving organises the text but doesn't shorten what loads.
-4. **Flag for deletion**, with a one-line reason each: API docs (link to them instead), code samples (the source shows the pattern), type definitions (they live in the code), generic advice ("write clean code"), and anything the agent can learn by reading the repo. Flagged, never deleted without approval.
+4. **Flag for deletion**, with a one-line reason each: API docs (link to them instead), code samples (the source shows the pattern), type definitions (they live in the code), advice that applies to any project ("keep functions small"), and anything the agent can learn by reading the repo. Flagged, never deleted without approval.
 
 ### Target shape
 

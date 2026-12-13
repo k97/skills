@@ -40,7 +40,7 @@ An agent missing from the table should degrade, not break.
 
 When the memory file is checked in, the `## Gates` block and guardrails reach the whole team. Offer a personal home instead:
 
-- **Claude Code, in a repo that already has a `CLAUDE.md`:** `CLAUDE.local.md` at the project root; it loads alongside `CLAUDE.md`. If `git check-ignore -q CLAUDE.local.md` fails, the proposal also adds it to `.gitignore`, or it would be committed for the whole team. Not in a repo that relies on `AGENTS.md` alone: a `CLAUDE.local.md` there stops Claude Code reading `AGENTS.md` under the default setting.
+- **Claude Code, in a repo that already has a `CLAUDE.md`:** `CLAUDE.local.md` at the project root; it loads alongside `CLAUDE.md`. If `git check-ignore -q CLAUDE.local.md` fails, the proposal also adds it to `.git/info/exclude` (personal, never committed), or it would be committed for the whole team. Not in a repo that relies on `AGENTS.md` alone: a `CLAUDE.local.md` there stops Claude Code reading `AGENTS.md` under the default setting.
 - **Any host:** the user's global instructions file (`~/.claude/CLAUDE.md`, or the host's equivalent). It applies to every project, so word the block for that.
 
 ## Verified vs designed-for

@@ -38,7 +38,7 @@ Resolve it in this order:
 
   - Date: <YYYY-MM-DD>
   - Artifact: <plan path, "plan in conversation", or branch>
-  - Pinned: <short HEAD SHA>, diff <content hash> against <base ref> as of last fetch
+  - Pinned: <short HEAD SHA>, diff <content hash> against <base ref> (<remote-tracking, as of last fetch | local>)
   - Original request from: <user's words | plan file | PR description | commit messages | none separate>
   - Reviewer: <independent reviewer (subagent) | independent reviewer (fresh process: <command>) | author-run review, no independent reviewer>
   - Commit preference: <auto | off | held for this session: auto or off>
