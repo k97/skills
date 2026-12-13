@@ -10,6 +10,7 @@ Agent Skills for AI coding agents, built on the [Agent Skills](https://agentskil
 | [**`macos-app-performance`**](skills/macos-app-performance/) | Benchmark and review one macOS app against Apple's published thresholds — hangs, responsiveness, launch, CPU, memory, energy — with an optional baseline for regression checks. Careful about which Apple guidance is macOS and which is iOS-only. |
 | [**`hardware-concept-study`**](skills/hardware-concept-study/) | Go/no-go research for a hardware product: market, customers, parts and design in parallel passes, an independent pass reconciled against them, a price built from cost, the break-even volume, and next steps ordered cheapest first. |
 | [**`session-move`**](skills/session-move/) | Moves a Claude Code session into another repo so `--resume` continues there, and writes the brief, decisions and CLAUDE.md from the user's own messages rather than the repo's files. Claude Code only. |
+| [**`ste80`**](skills/ste80/) | Rewrites AI-sounding text so it reads like a careful person wrote it: removes 26 AI tells, then rebuilds the sentences "80% of the way to ASD-STE100". Keeps every fact, and ships a checker for tells, sentence rules and rewrite fidelity. |
 
 ## Install
 
@@ -25,7 +26,7 @@ Claude Code users can also install the whole set as a plugin:
 /plugin install k97-skills@k97-skills
 ```
 
-`skills add` takes the **repo path**, not the skill name. Requirements vary per skill; `stage-gate` needs only `git`. `apple-appicon` is fully native on macOS (Xcode Command Line Tools: `sips`, `iconutil`, `swift`); on Linux/Windows it says so up front and falls back to ImageMagick 7 + Tauri's own cross-platform CLI where it can. `discoverability` needs `curl` and Node 18+, with nothing to `npm install`. `macos-app-performance` is macOS-only by nature; the command-line half needs nothing installed, while Instruments, `xctrace` and XCTest metrics need full Xcode rather than the Command Line Tools, and the skill checks before promising a trace. `hardware-concept-study` needs web search, and prefers parallel subagents (without them it runs the passes in sequence, a path not yet tested). `session-move` is Claude Code only and needs `python3`.
+`skills add` takes the **repo path**, not the skill name. Requirements vary per skill; `stage-gate` needs only `git`. `apple-appicon` is fully native on macOS (Xcode Command Line Tools: `sips`, `iconutil`, `swift`); on Linux/Windows it says so up front and falls back to ImageMagick 7 + Tauri's own cross-platform CLI where it can. `discoverability` needs `curl` and Node 18+, with nothing to `npm install`. `macos-app-performance` is macOS-only by nature; the command-line half needs nothing installed, while Instruments, `xctrace` and XCTest metrics need full Xcode rather than the Command Line Tools, and the skill checks before promising a trace. `hardware-concept-study` needs web search, and prefers parallel subagents (without them it runs the passes in sequence, a path not yet tested). `session-move` is Claude Code only and needs `python3`. `ste80` needs nothing for the rewrite; its optional checker needs `python3` 3.8+.
 
 > **Claude Code, in a project with no `.claude/` directory yet:** the CLI writes the canonical copy to `.agents/skills/` and skips the `.claude/skills/` symlink, even though it reports "Installing to: … Claude Code". Run `mkdir -p .claude` first, or install globally with `-g`, and the symlink appears as expected.
 
@@ -470,6 +471,109 @@ Built by [@k97](https://github.com/k97).
 
 ---
 
+# ste80
+
+Rewrites AI-sounding text so it reads like a careful person wrote it, without changing what it says. It works in two passes:
+
+1. **Remove the AI tells.** The 26 tells of [blader/humanizer](https://github.com/blader/humanizer) v5.0.0, a catalog drawn from Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing): not-X-but-Y, one-line closers, forced triads, dashes everywhere, stock AI words, inflated claims, chatbot residue.
+2. **Rebuild the sentences "80% of the way to ASD-STE100".** [Andrej Karpathy's tip](https://x.com/karpathy/status/2105819303471976479): use the structure of Simplified Technical English, the controlled English of aircraft maintenance manuals, but only as much of its vocabulary as still sounds natural. One idea per sentence, short sentences, active voice, simple tenses, plain words.
+
+Fidelity comes first: every fact, number, qualifier and identifier survives, and nothing is added. A dependency-free Python checker flags tells and the measurable sentence rules, and compares a rewrite with its original for lost numbers, units, code, URLs, quotes and qualifiers.
+
+A maintained fork of [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer); see [Credits](#credits-6).
+
+## Usage
+
+```
+/ste80
+<paste text>
+```
+
+It also triggers on plain language. Example prompts:
+
+> This sounds like ChatGPT wrote it. Make it sound like a person.
+
+> Rewrite this README 80% of the way to ASD-STE100.
+
+> Explain how TLS handshakes work in STE.
+
+> Light touch: just remove the AI stuff from docs/intro.md.
+
+> Convert docs/runbook.md to strict STE.
+
+> Does this email sound like AI? Just tell me, don't rewrite it.
+
+| Mode | When | What it does |
+| --- | --- | --- |
+| **Humanize** (default) | Normal requests | Pass 1 fully, Pass 2 at 80%. Keeps your voice. |
+| **Light** | "light touch", "just remove the AI stuff" | Pass 1, plus only the worst sentences from Pass 2. |
+| **Strict STE** | "strict", "full STE", "100%"; or "in STE" for a procedure or safety note | Pass 1 and all of Pass 2 at 100%. |
+
+Add a sample of your own writing and it matches your sentence length, words and punctuation. It reports each edit by number (§1 to §26 for tells, S1 to S15 for structure rules), so you can look each one up in the skill.
+
+**Before:**
+
+> Great question! Kubernetes liveness probes are a powerful mechanism that enables the kubelet to determine whether a container is healthy — and it's not just a health check, it's your first line of defense. When a probe fails, the container will be automatically restarted by the kubelet, ensuring that your application remains available. However, it's important to note that misconfigured probes could potentially cause cascading restarts, so parameters like `initialDelaySeconds` and `failureThreshold` should be carefully tuned.
+>
+> Get this right, and your cluster heals itself.
+
+**After:**
+
+> A Kubernetes liveness probe tells the kubelet if a container is healthy. If the probe fails, the kubelet restarts the container automatically. This keeps the application available.
+>
+> A misconfigured probe can cause cascading restarts. For this reason, you should tune `initialDelaySeconds` and `failureThreshold` carefully.
+
+The intermediate step, after Pass 1 only, is in [references/worked-example.md](skills/ste80/references/worked-example.md).
+
+## The checker
+
+`scripts/ste_check.py` runs standalone, with no dependencies beyond `python3` 3.8+:
+
+```bash
+python3 skills/ste80/scripts/ste_check.py README.md                    # Humanize / 80%
+python3 skills/ste80/scripts/ste_check.py --strict docs/runbook.md     # Strict STE
+python3 skills/ste80/scripts/ste_check.py --ignore passive,word docs/guide.md
+python3 skills/ste80/scripts/ste_check.py --max-findings 5 docs/guide.md
+python3 skills/ste80/scripts/ste_check.py --list-rules
+python3 skills/ste80/scripts/ste_check.py --compare draft.md rewritten.md
+```
+
+`--select` and `--ignore` run or skip named rules. `--max-findings N` exits 0 with N findings or fewer, so old docs can adopt it in CI. `--compare ORIGINAL REWRITE` counts each qualifier ("may", "in most cases", "up to", "typically") and lists the ones the rewrite lost, along with numbers and units, inline code, CLI flags, code blocks, URLs and quoted text. It does not check meaning, so read the rewrite too.
+
+It skips front matter, code blocks, Markdown tables, inline code, URLs and text in double quotes. Headings are checked on their own. An HTML comment silences a finding on purpose:
+
+```markdown
+<!-- ste-check-disable-next-line passive -->
+The token is validated by the gateway.
+```
+
+It is a heuristic, not an AI detector and not a compliance checker.
+
+## Limits
+
+- **STE is for clear explanatory text.** For fiction, speeches and brand copy, the skill does Pass 1 only, and only if asked.
+- **STE is an English standard.** For other languages it applies the tells and the structure rules, not the English word lists.
+- **"STE style" is not "STE compliant."** Compliance needs the official dictionary, trained writers and review. The rules here are paraphrased; the skill does not contain the ASD-STE100 specification or its dictionary.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s skills/ste80/tests -v
+```
+
+Unit tests cover the checker's rule filters, inline comments, `--compare`, and each detection fix made in this fork. The plugin evals are `evals/ste80-*`. Upstream reported, from its own small eval runs (not re-run here), that the skill's main effect was fidelity: without it, a LinkedIn rewrite invented a quote and turned "40+ customers" into "40-odd".
+
+## Credits
+
+Forked by [@k97](https://github.com/k97) from **[Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer)** at commit [`dc94757`](https://github.com/Dodaios/ste80-humanizer/tree/dc94757522792c4af70371a81a01465a6079ec28) (v4.1.0, MIT, © 2026 Dodaios), and maintained here as its own skill; it no longer tracks upstream. The MIT notices are in [`skills/ste80/LICENSE`](skills/ste80/LICENSE) and [`THIRD_PARTY_NOTICES.md`](skills/ste80/THIRD_PARTY_NOTICES.md). Version history before the fork is in [upstream's CHANGELOG](https://github.com/Dodaios/ste80-humanizer/blob/dc94757522792c4af70371a81a01465a6079ec28/CHANGELOG.md); the changes since are in this repo's [CHANGELOG](CHANGELOG.md).
+
+- **[blader/humanizer](https://github.com/blader/humanizer)** by Siqi Chen (MIT) — Pass 1 follows its v5.0.0 catalog of 26 tells and their order, with new examples
+- **Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)** (WikiProject AI Cleanup) — the source of that catalog
+- **[Andrej Karpathy on X](https://x.com/karpathy/status/2105819303471976479)**, 2 October 2026 — the "80% of the way to ASD-STE100" tip; the post also carries an STE overview graphic, which this repo does not ship
+- **[ASD-STE100 Issue 9](https://www.asd-ste100.org)** (2025) — the rules, paraphrased. ASD-STE100 and Simplified Technical English are trademarks of ASD; this project is not affiliated with or endorsed by ASD.
+
+---
+
 ## Repo layout
 
 ```
@@ -520,8 +624,21 @@ k97/skills
     │   ├── SKILL.md
     │   └── references/
     │       └── round-two.md          # round-two agents and what unit economics covers
-    └── session-move/
-        └── SKILL.md
+    ├── session-move/
+    │   └── SKILL.md
+    └── ste80/
+        ├── SKILL.md
+        ├── LICENSE                   # MIT, Dodaios (upstream) and k97 (fork)
+        ├── THIRD_PARTY_NOTICES.md    # blader/humanizer MIT notice
+        ├── references/
+        │   ├── ai-tells.md           # the 26 tells in full
+        │   ├── ste80-rules.md        # S-rules with examples
+        │   ├── strict-mode.md        # strict STE rule set and checklist
+        │   ├── word-swaps.md         # plain-word swaps
+        │   └── worked-example.md     # one text after each pass
+        ├── scripts/
+        │   └── ste_check.py          # tells, sentence rules, --compare fidelity
+        └── tests/                    # python3 -m unittest discover -s skills/ste80/tests
 ```
 
 Each `SKILL.md` carries only the six [Agent Skills spec](https://agentskills.io/specification) frontmatter fields, so `npx skills-ref validate skills/<name>` passes.
