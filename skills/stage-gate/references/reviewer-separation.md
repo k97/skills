@@ -8,15 +8,15 @@ So the reviewer should not be the author. You, the orchestrator, gather the inpu
 
 Give it exactly these, and nothing else:
 
-- **The original request.** The user's own words, verbatim. In a fresh session without them, fall back in this order: the plan file's stated goal, then the PR description (`gh pr view --json title,body` where available), then the branch's commit messages (`git log <merge-base>..HEAD --format=%B`). Tell the reviewer which source it is, and put it in the report header ([gate-output.md](gate-output.md)). When a plan was pasted with no separate request, say "none separate — the plan states its own goal".
+- **The original request.** The user's own words, verbatim. In a fresh session without them, fall back in this order: the plan's stated goal (for `--dev`, the plan named in the `Artifact:` line of the plan report below), then the PR description (`gh pr view --json title,body` where available), then the branch's commit messages (`git log <merge-base>..HEAD --format=%B`). Tell the reviewer which source it is, and put it in the report header ([gate-output.md](gate-output.md)). When a plan was pasted with no separate request, say "none separate — the plan states its own goal".
 - **The artifact.** The plan text — a file's contents read from disk, or the conversation's plan verbatim — or the diff and untracked files from [diff-review.md](diff-review.md).
 - **The `## Verification` section** of the repo's memory file, and for `--dev` the output of running those commands, which you run before dispatch. A reviewer that can't run anything still sees whether the checks pass.
-- **For `--dev`, the latest `docs/reviews/*-plan-*` report** for this work, if one exists, so Lens 3 can walk its success criteria.
+- **For `--dev`, the newest plan report this branch added** — a `docs/reviews/????-??-??-plan-*.md` listed by `git diff --name-only "$base" -- docs/reviews` or untracked there — so Lens 3 can walk its success criteria. None → say so; don't borrow one from other work.
 - **This gate's checklist:** [plan-gate.md](plan-gate.md) `## Checks` and `## Output`, or [diff-review.md](diff-review.md) from `## Lens 1` on.
 
 Do **not** give it your reasoning, your justifications, the conversation history, or a summary of why the work came out the way it did. Those are what is being audited — passing them along is precisely what defeats the gate.
 
-Start the prompt with this line, verbatim:
+Start the prompt with this line, verbatim, and put it at the top of `inputs.md` too (some CLIs place stdin before the prompt):
 
 > You are a read-only reviewer. Return the report as your reply. Don't save it, commit, edit files, or run anything that writes; the orchestrator does that.
 

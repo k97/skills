@@ -70,7 +70,7 @@ Copy-paste, or say something close. You do not need the flags.
 
 > Review my plan before we build. Check `docs/plans/2026-08-30-csv-export.md` — anything I haven't stated? What assumptions is this plan resting on?
 
-**Gate the diff — after coding, before push**
+**Gate the diff — after coding, before merge**
 
 > Gate this diff. Is this overcomplicated? Did I touch more than the request needed?
 
@@ -112,7 +112,7 @@ One feature cycle, three gates:
 
 **Day zero — new repo or right after `/init`:**
 
-> Set up CLAUDE.md for this repo.
+> `/stage-gate --hygiene` on a fresh repo: propose a CLAUDE.md, a Verification section and the guardrails.
 
 > I just ran `/init` and the generated CLAUDE.md is huge. `/stage-gate --hygiene`
 
@@ -141,7 +141,7 @@ There is deliberately no `--full`: the gates run at different moments in the cyc
 
 `--hygiene` also doubles as the day-zero bootstrap: run it once right after `/init` — it proposes a CLAUDE.md from the target shape if there is none, flags the auto-generated bloat if there is, and offers the coding guardrails. Nothing is written until you approve.
 
-**Agent-agnostic**, like the [upstream Karpathy guidelines](https://github.com/multica-ai/andrej-karpathy-skills): the skill format is the cross-agent [Agent Skills](https://agentskills.io) standard, and the hygiene gate detects and targets whichever memory file the repo uses — `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex, Cursor, Antigravity), `GEMINI.md` (Gemini CLI), or `.github/copilot-instructions.md` (GitHub Copilot) — same thresholds, same refactor, rules written to that agent's location. Multi-agent repos with a canonical `AGENTS.md` and symlinks or an `@AGENTS.md` import get edited at the canonical file only; a repo with two separate files is asked which one is canonical.
+**Agent-agnostic**, like the [upstream Karpathy guidelines](https://github.com/multica-ai/andrej-karpathy-skills): the skill format is the cross-agent [Agent Skills](https://agentskills.io) standard, and the hygiene gate detects and targets whichever memory file the repo uses — `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex, Cursor, Antigravity), `GEMINI.md` (Gemini CLI), or `.github/copilot-instructions.md` (GitHub Copilot) — same thresholds; what moves out of the memory file depends on how that agent loads rules. Multi-agent repos with a canonical `AGENTS.md` and symlinks or an `@AGENTS.md` import get edited at the canonical file only; a repo with two separate files is asked which one is canonical.
 
 What the skill needs from its host — memory file, rules location, a fresh reviewer, invocation, init command, argument passing — is stated once as a capability matrix in [`references/agents.md`](skills/stage-gate/references/agents.md), with a detect-don't-assume rule so agents outside the table degrade rather than break. Be aware that **Claude Code is the only column exercised end to end**; the rest are written from each agent's documented behaviour and should be read as designed-for, not proven.
 
@@ -153,7 +153,7 @@ The preventive half of the guardrails belongs in your project's CLAUDE.md — th
 
 Assembled by [@k97](https://github.com/k97), drawing on:
 
-- **[multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)** (formerly forrestchang/andrej-karpathy-skills; MIT as stated in its README, no LICENSE file) — derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls; the source of the `--plan` and `--dev` lenses and the guardrails
+- **[multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)** (formerly forrestchang/andrej-karpathy-skills; MIT as stated in its README and skill frontmatter, no LICENSE file) — derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls; the source of the `--plan` and `--dev` lenses and the guardrails
 - **`reclaude`** by Brian Lovin — the progressive-disclosure CLAUDE.md refactoring idea behind `--hygiene`; its original repo is gone, no licence found, so no text is copied. Details: [`references/sources.md`](skills/stage-gate/references/sources.md)
 
 `stage-gate` adds the three-boundary framing, gate inference from git state, and the `--dev` → `--hygiene` lessons loop. For narrower single-purpose takes on each gate, see [garrytan/gstack](https://github.com/garrytan/gstack) (`plan-eng-review`, `review`) and [AlexZio00/claude-code-skills](https://github.com/AlexZio00/claude-code-skills) (`pre-push`, `goal-lock`, `doc-drift`).

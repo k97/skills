@@ -19,7 +19,7 @@ Gate commits: <auto or off>
 
 Resolve it in this order:
 
-1. **The project memory file**, or the personal file the user chose for the `## Gates` block ([memory-hygiene.md](memory-hygiene.md)).
+1. **The project memory file**, or the personal file the user chose for the `## Gates` block ([memory-hygiene.md](memory-hygiene.md)). If `CLAUDE.md` and `AGENTS.md` both carry a `Gate commits:` line and they disagree, treat it as unset.
 2. **The user's global instructions** (`~/.claude/CLAUDE.md` or the host's equivalent). These are already in your context; you don't need to read a file to find the line.
 3. **Unset: ask once per session.** Ask "Commit the files stage-gate writes in this project? auto / off" and use the answer for the rest of the session.
    - `--plan` and `--dev` don't write it down: they only save reports, never the memory file. Say in the report that the answer is held for this session and that `--hygiene` (or a line the user adds) records it.
@@ -38,13 +38,13 @@ Resolve it in this order:
 
   - Date: <YYYY-MM-DD>
   - Artifact: <plan path, "plan in conversation", or branch>
-  - Pinned: <short HEAD SHA>, diff <content hash> against <base ref> as of last fetch   (--dev only)
+  - Pinned: <short HEAD SHA>, diff <content hash> against <base ref> as of last fetch
   - Original request from: <user's words | plan file | PR description | commit messages | none separate>
   - Reviewer: <independent reviewer (subagent) | independent reviewer (fresh process: <command>) | author-run review, no independent reviewer>
   - Commit preference: <auto | off | held for this session: auto or off>
   ```
 
-  The file carries no `Commit:` line, because its own commit SHA doesn't exist until after it is written.
+  Drop the `Pinned:` line for `--plan`. The file carries no `Commit:` line, because its own commit SHA doesn't exist until after it is written.
 - **Who writes it:** you, the orchestrator. The reviewer is read-only ([reviewer-separation.md](reviewer-separation.md)).
 - Show the report in the conversation as well. The file is a copy, not a replacement.
 - A gate never reviews `docs/reviews/`. `--dev` leaves it out of the diff, and gate inference ignores it (see SKILL.md).
@@ -57,7 +57,7 @@ One commit per gate run, not one per file. When `--dev` and `--hygiene` run in s
 1. **Snapshot before writing.** Run `git status --porcelain --untracked-files=all` on the whole tree before the gate writes anything. Without `--untracked-files=all`, an untracked folder shows as one line (`?? docs/`) and the files inside it can't be matched. A path that is already dirty there was touched by the user. Never commit it, even if the gate edits it afterwards; committing it would carry the user's edits under the gate's message. List those paths in the report.
    `--hygiene` goes further: it won't edit a memory file or rules file that is dirty here at all ([memory-hygiene.md](memory-hygiene.md)).
 2. **Refuse states that aren't plain.** Skip the commit, keeping the files written, when any of `MERGE_HEAD`, `rebase-merge`, `rebase-apply`, `CHERRY_PICK_HEAD`, `REVERT_HEAD` or `BISECT_LOG` exists under `git rev-parse --git-path <name>`, or when `git symbolic-ref -q HEAD` fails (detached HEAD).
-3. **Collect the paths:** what this run wrote, minus the user-touched paths, minus files outside the repo (a global instructions file the user chose), minus anything `git check-ignore -q -- <path>` reports as ignored. Run the ignore check before `git add`, which errors on ignored paths. For a symlinked memory file, use the canonical path ([agents.md](agents.md)). If nothing is left, skip.
+3. **Collect the paths:** what this run wrote — for `--plan` and `--dev`, the report file only, never build or coverage output from the Verification run — minus the user-touched paths, minus files outside the repo (a global instructions file the user chose), minus anything `git check-ignore -q -- <path>` reports as ignored. Run the ignore check before `git add`, which errors on ignored paths. For a symlinked memory file, use the canonical path ([agents.md](agents.md)). If nothing is left, skip.
 4. **Commit just those paths:** `git add -- <paths>`, then `git commit -m "<message>" -- <paths>`. With a pathspec, git commits only those paths and leaves anything else the user staged out of the commit.
 5. **Message:** match the convention in `git log -n 20 --format=%s`, for example `chore: capture this cycle's lessons into the testing rule` or `docs: --dev review of feat-x at a1b2c3d`. If the log shows no convention, use `chore(stage-gate): <gate> — <one line>`.
 6. **Never** push, amend, pass `--no-verify`, or change signing settings. If a hook fails, or the commit waits on input such as a signing passphrase, run `git restore --staged -- <paths>` so the index is as you found it, leave the files written, and report the hook's output. Don't retry.

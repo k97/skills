@@ -30,7 +30,7 @@ The table names the agents this skill has been written against. It is not a clos
   - **A `CLAUDE.md` that imports `AGENTS.md`** (`@AGENTS.md`, usually with little else): the text lives in `AGENTS.md`. Count both files, and put shared content, the `## Gates` block included, in `AGENTS.md`.
   - **Both `CLAUDE.md` and `AGENTS.md` as separate files**: they drift, and each can end up with its own `## Gates` block and `Gate commits:` answer. Claude Code by default reads only `CLAUDE.md` here, other agents only `AGENTS.md`. Ask the user once which file is canonical; propose the gate block and preference line in that file only, and say that the other file's agents won't see them unless it imports or links the canonical one.
   - **Several of the others** (`GEMINI.md`, Copilot instructions): prefer the running agent's native file, and never fork content into two diverging copies.
-- **Rules location.** Wherever the memory file already links its split-out rules. If it links none yet, create the directory this table gives for the memory file you detected.
+- **Rules location.** Wherever the memory file already links its split-out rules. If it links none yet: `.claude/rules/` (Claude Code), `.github/instructions/` (Copilot), `.cursor/rules/` (Cursor), a file next to `GEMINI.md` imported with `@` (Gemini). Other `AGENTS.md` agents load nothing linked, so must-follow rules and lessons go in `AGENTS.md` itself.
 - **Fresh reviewer.** Attempt dispatch, then a fresh headless process, per [reviewer-separation.md](reviewer-separation.md). If neither works, take the author-run fallback there and label the report `author-run review, no independent reviewer`.
 - **Invocation and arguments.** Never require flag syntax. Every gate must be reachable from plain language; the flags are a shortcut where the host supports them, not the interface.
 
@@ -40,7 +40,7 @@ An agent missing from the table should degrade, not break.
 
 When the memory file is checked in, the `## Gates` block and guardrails reach the whole team. Offer a personal home instead:
 
-- **Claude Code, in a repo that already has a `CLAUDE.md`:** `CLAUDE.local.md` at the project root, gitignored; it loads alongside `CLAUDE.md`. Not in a repo that relies on `AGENTS.md` alone: a `CLAUDE.local.md` there stops Claude Code reading `AGENTS.md` under the default setting.
+- **Claude Code, in a repo that already has a `CLAUDE.md`:** `CLAUDE.local.md` at the project root; it loads alongside `CLAUDE.md`. If `git check-ignore -q CLAUDE.local.md` fails, the proposal also adds it to `.gitignore`, or it would be committed for the whole team. Not in a repo that relies on `AGENTS.md` alone: a `CLAUDE.local.md` there stops Claude Code reading `AGENTS.md` under the default setting.
 - **Any host:** the user's global instructions file (`~/.claude/CLAUDE.md`, or the host's equivalent). It applies to every project, so word the block for that.
 
 ## Verified vs designed-for

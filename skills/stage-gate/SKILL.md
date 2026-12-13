@@ -1,7 +1,7 @@
 ---
 name: stage-gate
 description: >-
-  Use when a written plan is about to be built and its assumptions, ambiguities or success criteria need checking; when a finished diff needs checking for overcomplication or changes beyond the request; or after a merge, when the user asks to capture the cycle's lessons as rules. Triggers: "review my plan", "check the plan before we build", "any assumptions I missed", "gate this diff", "is this overcomplicated", "did I touch more than I needed", "capture lessons", "stage-gate". Works with CLAUDE.md, AGENTS.md, GEMINI.md or Copilot instructions.
+  Use when a written plan is about to be built and its assumptions, ambiguities or success criteria need checking; when a finished diff needs checking for overcomplication or changes beyond the request; or after a merge, when the user asks to capture the cycle's lessons as rules. Triggers: "review my plan", "check the plan before we build", "any assumptions I missed", "gate this diff", "is this overcomplicated", "did I touch more than I needed", "capture lessons", "stage-gate".
 license: MIT
 metadata:
   version: "0.4.0"
@@ -28,13 +28,13 @@ An explicit flag wins. With no flag, infer conservatively and say which gate you
 
 - changes against the base branch (commits ahead of it, uncommitted edits, or untracked files) → `--dev`
 - no such changes, and a plan pasted or written in this conversation, or a plan file the user named → `--plan`
-- anything else → ask which gate. Never infer `--hygiene`: it edits the memory file, so it runs only when the user asks for it, or when the `## Gates` block in their memory file says to run it.
+- anything else → ask which gate. Never infer `--hygiene`: it edits the memory file, so it runs only when the user asks for it. A pre-0.4 `## Gates` block that says `merged → --release` is a cue to offer it, not to run it.
 
-Changes confined to `docs/reviews/` are the gates' own reports. They don't count as changes.
+Changes confined to `docs/reviews/` (the gates' own reports) or to plan files (the plan folders in [references/plan-gate.md](references/plan-gate.md), or a plan file this conversation wrote) don't count as changes.
 
 `--dev` takes `--base <branch>` to name the branch it diffs against; [references/diff-review.md](references/diff-review.md) says how the base is found without it.
 
-Gates may be requested together when a request spans two boundaries, such as `--dev` then `--hygiene`. Run them in cycle order, each with its own artifact, reviewer and verdict; never merge the reports, and let a blocking `--dev` stop the sequence. There is no `--full`: `--plan` never co-occurs with the others, since by the time there is a diff it has passed or been skipped.
+Gates may be requested together when the user explicitly asks for two, such as `--dev` then `--hygiene` on a branch about to merge. Run them in cycle order, each with its own artifact, reviewer and verdict; never merge the reports, and let a blocking `--dev` stop the sequence. There is no `--full`: `--plan` never co-occurs with the others, since by the time there is a diff it has passed or been skipped.
 
 Reference paths below resolve against this skill's own directory; the working directory is the user's project.
 

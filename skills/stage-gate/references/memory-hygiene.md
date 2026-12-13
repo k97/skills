@@ -1,6 +1,6 @@
 # Gate 3 — hygiene pass (`--hygiene`)
 
-Runs after a merge, and only when the user asks for it (or their memory file's `## Gates` block does). `--release` is the old name; honour it when typed, never infer either. Two jobs in order: capture what the cycle taught, then keep the agent memory file short enough that what it says still gets followed.
+Runs after a merge, and only when the user asks for it (SKILL.md, "Picking a gate"). Two jobs in order: capture what the cycle taught, then keep the agent memory file short enough that what it says still gets followed.
 
 This is the only gate that edits the project beyond its own reports, so it **proposes before it writes**: every change goes into one diff, and nothing is written until the user approves it. It saves no report file; whether the approved edits are committed is decided by [gate-output.md](gate-output.md).
 
@@ -16,8 +16,8 @@ Run this first so the gate stays cheap enough for every cycle:
 
 - the memory file is 200 lines or fewer (counted as in Job 2),
 - a `## Verification` section exists,
-- the coding guardrails are present or linked — in the memory file, the rules location, or the personal file the user chose,
-- the gate-trigger block is present in one of those (the pre-0.4 wording that names `--release` counts; see below),
+- the coding guardrails are present where the host loads them at startup (the memory file, the personal file the user chose, or a rules file only where row 2 of [agents.md](agents.md) says it loads),
+- the current gate-trigger block is present in the memory file or the personal file (the pre-0.4 wording doesn't count; see below),
 - a `Gate commits:` line is set, there or in the user's global instructions ([gate-output.md](gate-output.md)),
 - nothing new to capture: no finding that recurs across the cycle's `--dev` reports, and no user correction in the cycle's commits or this conversation (Job 1).
 
@@ -31,11 +31,11 @@ All true → report "no action needed" with the line count, and stop.
 
 Read, in order of signal strength:
 
-1. **Findings that recur across the cycle's `--dev` reports** — `docs/reviews/*-dev-*.md` dated within the cycle.
+1. **Findings that recur across the cycle's `--dev` reports** — `docs/reviews/????-??-??-dev-*.md` dated within the cycle.
 2. **Corrections the user made** — in this conversation ("no, we always…", "stop doing…"), and in the cycle's commits (`git log <start>..HEAD`): fix-ups, reverts, "actually" commits.
 3. **Non-obvious discoveries** — gotchas, footguns, things that cost real time.
 
-For each: distill a rule of 10 lines or fewer — the behaviour, one line of why, nothing else. Dedupe against existing rules; extend an existing file over creating a near-duplicate. Skip anything the agent can infer from the codebase, and anything that only mattered once.
+For each: distill a rule of 10 lines or fewer, placed where the host will load it (rules location per [agents.md](agents.md); on hosts that load nothing linked, the memory file itself) — the behaviour, one line of why, nothing else. Dedupe against existing rules; extend an existing file over creating a near-duplicate. Skip anything the agent can infer from the codebase, and anything that only mattered once.
 
 If a lesson is about a tool or framework rather than this project, and would apply in two or more projects, suggest a global skill (`~/.claude/skills/`, `~/.agents/skills/`, or wherever the host keeps them) with a name and description instead of a project rule.
 
@@ -68,7 +68,7 @@ Run the `stage-gate` skill at each boundary unless the change is trivial, with a
 
 If the project installed this skill under a different name, use that name. The `Gate commits:` line goes below it ([gate-output.md](gate-output.md)); the block still counts as verbatim with that line present.
 
-**Earlier wording.** Before 0.4.0 the block read "…plan written → `--plan`, code written before push → `--dev`, merged → `--release`." It still counts as present for the no-op check. When the gate runs anyway, propose replacing it with the text above; the old one starts the hygiene pass after every merge instead of offering it.
+**Earlier wording.** Before 0.4.0 the block read "…plan written → `--plan`, code written before push → `--dev`, merged → `--release`." It fails the no-op check, so the gate always proposes replacing it with the text above: the old one starts the hygiene pass after every merge instead of offering it.
 
 ## Refactor steps (more than 200 lines)
 

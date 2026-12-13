@@ -4,10 +4,12 @@ Review the diff, not the codebase. Pre-existing problems outside the changed lin
 
 ## Establishing the diff
 
+Run every command below from the repo root (`cd "$(git rev-parse --show-toplevel)"`); the `.` pathspecs otherwise cover only the current directory.
+
 The diff is everything this branch changes against its base: commits ahead of the base, staged and unstaged edits, and untracked files. `git diff` alone misses commits; `git diff <base>...HEAD` alone misses uncommitted work; neither shows untracked files.
 
 1. **Find the base**, without the network:
-   1. the `--base <branch>` argument;
+   1. the `--base <branch>` argument, as `origin/<branch>` if `git rev-parse --verify -q origin/<branch>` finds it, else the local `<branch>` (say which in the report);
    2. else `git symbolic-ref --short refs/remotes/origin/HEAD` (prints e.g. `origin/main`);
    3. else `origin/main` or `origin/master`, whichever `git rev-parse --verify -q` finds;
    4. else (no remote, or none of these exists) ask the user which branch to diff against.

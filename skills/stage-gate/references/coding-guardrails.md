@@ -15,4 +15,4 @@ Always on, for every change in this project.
 
 These lean towards care over speed. For trivial changes — a typo, an obvious one-liner — use judgment.
 
-Adapted from the Karpathy guidelines in [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (stated as MIT in that repo's README), via [stage-gate](https://github.com/k97/skills/tree/main/skills/stage-gate).
+Adapted from the Karpathy guidelines in [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (stated as MIT in that repo's README and skill frontmatter), via [stage-gate](https://github.com/k97/skills/tree/main/skills/stage-gate).
