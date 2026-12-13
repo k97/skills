@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """ste_check: a small heuristic linter for AI tells and STE-style (ASD-STE100-inspired) English.
 
-Part of the ste80-humanizer skill. It finds places to look at.
+Part of the ste80 skill (forked from Dodaios/ste80-humanizer). It finds places to look at.
 It does not prove compliance with ASD-STE100 and it is not an AI detector.
 No dependencies. Python 3.8+.
 
 Usage:
-    python ste_check.py FILE [FILE ...]
-    python ste_check.py --strict FILE
-    python ste_check.py --ignore passive,word FILE
-    python ste_check.py --select not-x-but-y,chatbot FILE
-    python ste_check.py --max-findings 5 FILE
-    python ste_check.py --list-rules
-    python ste_check.py --compare ORIGINAL REWRITE
-    cat draft.txt | python ste_check.py -
-    python ste_check.py --json FILE
+    python3 ste_check.py FILE [FILE ...]
+    python3 ste_check.py --strict FILE
+    python3 ste_check.py --ignore passive,word FILE
+    python3 ste_check.py --select not-x-but-y,chatbot FILE
+    python3 ste_check.py --max-findings 5 FILE
+    python3 ste_check.py --list-rules
+    python3 ste_check.py --compare ORIGINAL REWRITE
+    cat draft.txt | python3 ste_check.py -
+    python3 ste_check.py --json FILE
+
+What it skips: YAML front matter, fenced and 4-space indented code, Markdown
+tables, inline code, URLs and text in double quotes. Headings are checked as
+their own unit and may use "-ing" forms. An unclosed ``` fence gives an
+'unclosed-fence' finding, because everything after it goes unchecked.
 
 Inline suppression comments (ignored inside code blocks and inline code):
     <!-- ste-check-disable -->
@@ -45,15 +50,15 @@ from dataclasses import dataclass, asdict
 SWAPS = {
     "utilize": "use", "utilise": "use", "leverage": "use", "employ": "use",
     "perform": "do", "conduct": "do", "accomplish": "do", "facilitate": "help, let",
-    "ensure": "make sure", "verify": "make sure", "commence": "start",
+    "verify": "make sure", "commence": "start",
     "initiate": "start", "terminate": "stop", "eliminate": "remove",
     "modify": "change", "indicate": "show", "demonstrate": "show",
-    "obtain": "get", "acquire": "get", "provide": "give", "assist": "help",
+    "obtain": "get", "acquire": "get", "assist": "help",
     "attempt": "try", "retain": "keep", "observe": "monitor, see",
     "locate": "find", "determine": "find", "subsequently": "then",
-    "however": "but", "therefore": "thus, as a result", "hence": "thus",
+    "therefore": "thus, as a result", "hence": "thus",
     "furthermore": "also", "moreover": "also", "additionally": "also",
-    "whereas": "but", "via": "through", "whether": "if",
+    "whereas": "but",
     "numerous": "many", "adequate": "sufficient", "identical": "same",
     "simultaneously": "at the same time", "prior to": "before",
     "due to": "because of", "in order to": "to", "in the event that": "if",
@@ -72,22 +77,27 @@ SWAPS = {
     "serves as": "is", "stands as": "is", "boasts": "has",
 }
 
+# Words that are fine in 80% prose but not in strict STE style.
 STRICT_ONLY_SWAPS = {
-    "need": "necessary (adj)", "may": "can", "might": "can", "could": "can",
+    "however": "but", "via": "through", "whether": "if", "provide": "give",
+    "ensure": "make sure",
+    "need": "necessary (adj)", "may": "can", "might": "can",
+    "could": "can (keep 'could' only as the past of 'can')",
     "should": "must", "shall": "must", "would": "will", "since": "because",
     "both": "the two", "further": "more", "additional": "more",
-    "acceptable": "permitted", "main": "primary", "portion": "part",
+    "acceptable": "permitted", "portion": "part",
     "required": "necessary", "insert": "put", "rotate": "turn",
-    "avoid": "prevent", "follow": "obey", "inspect": "examine",
+    "avoid": "prevent", "inspect": "examine",
     "e.g.": "for example", "i.e.": "that is", "etc.": "and other",
 }
 
 TELLS = [
     (r"\b(?:it'?s|it is|this is|that'?s|is)\s+not\s+(?:just|only|merely|simply|about)\b", "not-x-but-y", "'not just X, but Y' framing: state the point"),
     (r"\bnot\s+(?:just|only|merely)\b[^.]{0,80}\bbut\b", "not-x-but-y", "'not just X but Y' framing: state the point"),
-    (r"\bisn'?t\s+(?:just\s+)?about\b", "not-x-but-y", "'this isn't about X' framing: state the point"),
+    (r"\b(?:isn'?t|aren'?t|wasn'?t)\s+(?:just|only|merely|simply|about)\b", "not-x-but-y", "'this isn't just X' framing: state the point"),
+    (r"\bit'?s not (?:a|an|the)\b[^.]{0,60},\s*it'?s\b", "not-x-but-y", "'it's not X, it's Y' framing: state the point"),
     (r"^(?:great question|certainly|of course|sure|absolutely)[!,.]", "chatbot", "chatbot opener: delete"),
-    (r"\bi hope this helps\b|\blet me know if\b|\bwould you like me to\b|\bfeel free to\b|\bhappy to help\b", "chatbot", "chatbot closer: delete"),
+    (r"\bi hope this helps\b|\blet me know (?:if|what|how|whether)\b|\bwould you like me to\b|\bfeel free to\b|\bhappy to help\b", "chatbot", "chatbot closer: delete"),
     (r"\blet'?s (?:dive|delve|break (?:this|it) down|explore|unpack)\b|\bhere'?s the thing\b|\bwithout further ado\b", "run-up", "run-up before the point: start with the point"),
     (r"\bat its core\b|\bthe real question is\b|\bfundamentally\b|\bat the end of the day\b", "fake-depth", "fake depth: say the plain claim"),
     (r"\blet that sink in\b|\band that changes everything\b|\bthat'?s the real (?:win|story)\b|\bread that again\b", "closer", "dramatic closer: delete"),
@@ -96,9 +106,9 @@ TELLS = [
     (r"\bin this (?:guide|article|section|post),? (?:we|i)(?:'ll| will)\b", "meta", "writing about the text: give the content"),
     (r"\b(?:could|may|might) (?:potentially|possibly|arguably)\b", "stacked-hedge", "stacked hedge: keep one hedge"),
     (r"\b(?:experts|studies|many people|observers) (?:say|agree|show|believe|suggest)\b", "vague-authority", "vague authority: name the source or delete"),
-    (r",\s+(?:highlighting|underscoring|emphasizing|ensuring|reflecting|showcasing|fostering|cultivating|contributing to)\b", "ing-rider", "shallow '-ing' rider: delete or make it a sentence"),
+    (r"(?:,\s+|\band\s+)(?:highlighting|underscoring|emphasizing|ensuring|reflecting|showcasing|fostering|cultivating|contributing to)\b", "ing-rider", "shallow '-ing' rider: delete or make it a sentence"),
     (r"\b(?:plays|play|played) a (?:pivotal|crucial|key|vital) role\b|\bmarks? a (?:significant|major) milestone\b|\bthe future looks bright\b", "inflation", "inflated significance: say what happened"),
-    (r"\b(?:is|are|was|were) associated with\b|\b(?:in connection with|linked to|tied to)\b", "vague-association", "vague connection: name the relation (founded, caused, part of)"),
+    (r"\b(?:is|are|was|were) associated with\b|\b(?:in connection with|linked to(?! from)|tied to)\b", "vague-association", "vague connection: name the relation (founded, caused, part of)"),
     (r"\b(?:is|are|was|were|be)(?:\s+\w+ly)?\s+(?:high-quality|well-known|well-documented|long-term|real-time|well-tested|client-facing)\b", "hyphen-pair", "drop the hyphen after the noun ('is well documented')"),
     (r"^(?:that'?s|this is) (?:the real|why it|what) ", "closer", "possible one-line closer: cut it if it repeats the point"),
 ]
@@ -118,6 +128,7 @@ BUILTIN_RULES = frozenset({
     "progressive",
     "semicolon",
     "sentence-length",
+    "unclosed-fence",
     "word",
 })
 
@@ -164,30 +175,112 @@ NOT_PARTICIPLE = {
     "intent", "event", "agent", "client", "point", "front", "want", "difficult",
 }
 
+# "-ing" words that read as adjectives after "is": "the result is interesting" is not progressive.
+ING_ADJECTIVE = {
+    "interesting", "amazing", "exciting", "confusing", "misleading", "surprising", "boring",
+    "annoying", "challenging", "demanding", "promising", "encouraging", "frustrating",
+    "disappointing", "overwhelming", "convincing", "compelling", "appealing", "alarming",
+    "worrying", "striking", "outstanding", "rewarding", "tempting", "refreshing", "satisfying",
+    "fascinating", "intriguing", "inviting", "shocking", "thrilling", "willing", "lacking",
+    "loving", "caring", "embarrassing", "depressing", "relaxing", "terrifying", "puzzling",
+}
+
+# Irregular past participles. "known", "shown", "built" and "hidden" stay out on purpose (see NOT_PARTICIPLE).
+IRREGULAR_PARTICIPLES = {
+    "written", "rewritten", "taken", "given", "forgiven", "broken", "chosen", "done", "undone",
+    "made", "sent", "kept", "swept", "found", "held", "upheld", "lost", "left", "paid", "told",
+    "sold", "bought", "brought", "caught", "taught", "thought", "sought", "spent", "meant",
+    "dealt", "begun", "driven", "eaten", "fallen", "forgotten", "frozen", "gotten", "ridden",
+    "risen", "shaken", "spoken", "stolen", "sworn", "torn", "worn", "beaten", "bitten", "bound",
+    "hung", "strung", "led", "fed", "met", "shut", "split", "spread", "struck", "stuck", "run",
+    "set", "put", "cut", "seen", "overridden", "withdrawn", "understood", "won", "slid", "lit",
+}
+
+# Words that end in "-ed" but are not participles.
+ED_NOT_PARTICIPLE = {
+    "indeed", "shed", "hundred", "kindred", "naked", "wicked", "sacred", "rugged", "ragged",
+    "crooked", "beloved", "embed", "sled", "biased",
+}
+
+
+def is_participle(word: str) -> bool:
+    w = word.lower()
+    if w in NOT_PARTICIPLE or w in ED_NOT_PARTICIPLE:
+        return False
+    if w in IRREGULAR_PARTICIPLES:
+        return True
+    if not w.endswith("ed") or len(w) < 4:  # "red", "bed"
+        return False
+    return not w.endswith("eed") or w in {"freed", "agreed", "guaranteed"}  # "need", "speed"
+
+
 AUX = r"(?:am|is|are|was|were|be|been|being)"
-PASSIVE_RE = re.compile(rf"\b{AUX}\s+(?:\w+ly\s+)?(\w+(?:ed|en|wn|lt|nt|pt|ung|ade|one|ept|ought))\b", re.I)
-PERFECT_RE = re.compile(r"\b(?:has|have|had)\s+(?:not\s+)?(?:been|\w+ed|\w+en|done|made|gone|seen|run|set|put)\b", re.I)
+PASSIVE_RE = re.compile(rf"\b{AUX}\s+(?:not\s+)?(?:\w+ly\s+)?([a-z]+)\b", re.I)
+PERFECT_RE = re.compile(r"\b(?:has|have|had)\s+(?:not\s+|never\s+|already\s+|just\s+|\w+ly\s+)?([a-z]+)\b", re.I)
 PROGRESSIVE_RE = re.compile(rf"\b{AUX}\s+(?:not\s+)?(\w+ing)\b", re.I)
-MODAL_PASSIVE_RE = re.compile(r"\b(?:can|could|may|might|must|should|shall|will|would)\s+(?:not\s+)?be\s+\w+(?:ed|en)\b", re.I)
-CONTRACTION_RE = re.compile(r"\b\w+(?:n't|'re|'ve|'ll|'d|'m)\b|\b(?:it|that|there|what|here)'s\b", re.I)
+MODAL_PASSIVE_RE = re.compile(r"\b(?:can|could|may|might|must|should|shall|will|would)\s+(?:not\s+)?be\s+(?:\w+ly\s+)?([a-z]+)\b", re.I)
+CONTRACTION_RE = re.compile(r"\b\w+(?:n't|'re|'ve|'ll|'d|'m)\b|\b(?:it|that|there|what|here|let)'s\b", re.I)
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z'\-]*|\d[\w.,:/%-]*")
+QUOTED_PROSE_RE = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”")
+
+
+def _swap_re(word: str) -> re.Pattern:
+    """Match a swap word and its inflected forms: leverage(s|d), utiliz(ing), modif(ies)."""
+    if not word.isalpha():  # phrases, "e.g.", "game-changer"
+        forms = re.escape(word)
+    elif word == "may":  # the modal, not the month in "May 2024"
+        forms = r"may(?!\s+\d)"
+    elif word.endswith("e"):
+        forms = rf"{word[:-1]}(?:e|es|ed|ing)"
+    elif word.endswith("y") and word[-2] not in "aeiou":
+        forms = rf"{word[:-1]}(?:y|ies|ied|ying)"
+    else:
+        forms = rf"{word}(?:s|es|ed|ing)?"
+    return re.compile(rf"(?<![\w-]){forms}(?![\w-])")
+
+
+SWAP_RES = {word: _swap_re(word) for word in SWAPS}
+STRICT_SWAP_RES = {word: _swap_re(word) for word in STRICT_ONLY_SWAPS}
 
 INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 BARE_URL_RE = re.compile(r"https?://[^\s)>\]\"']+")
-# A number with an optional unit or suffix: 40+, 99.9%, 4.0.0, v2, 30s, 100ms, 8GB, 2x.
-NUMBER_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])v?\d+(?:[.,]\d+)*(?:\+|%|[A-Za-z]{1,5})?(?![A-Za-z0-9_])", re.I)
+# A number with an optional unit or suffix: 40+, 99.9%, 4.0.0, v2, 30s, 100ms, 8GB, 2x, 300 seconds.
+UNIT_WORDS = r"(?:milliseconds?|ms|seconds?|secs?|s|minutes?|mins?|hours?|hrs?|h|days?|weeks?|months?|years?|kb|mb|gb|tb|px|percent)"
+NUMBER_TOKEN_RE = re.compile(
+    rf"(?<![A-Za-z0-9_])v?\d+(?:[.,]\d+)*(?:\+|%|[A-Za-z]{{1,5}}|\s+{UNIT_WORDS}(?![A-Za-z0-9_]))?(?![A-Za-z0-9_])",
+    re.I,
+)
+UNIT_ALIASES = {
+    "millisecond": "ms", "milliseconds": "ms", "second": "s", "seconds": "s", "sec": "s", "secs": "s",
+    "minute": "min", "minutes": "min", "mins": "min", "hour": "h", "hours": "h", "hr": "h", "hrs": "h",
+    "days": "day", "weeks": "week", "months": "month", "years": "year", "percent": "%",
+}
 CLI_FLAG_RE = re.compile(r"(?<![\w-])--[A-Za-z][\w-]*")
 QUOTE_SPAN_RE = re.compile(r"\"([^\"\n]{4,})\"|“([^”\n]{4,})”")
-HEDGE_SOURCE_RE = re.compile(
-    r"\b(?:may|might|could|probably|possibly|perhaps|likely|sometimes|usually|in most cases|tends?\s+to)\b",
-    re.I,
-)
-HEDGE_PRESERVED_RE = re.compile(
-    r"\b(?:may|might|could|can|probably|possibly|perhaps|likely|sometimes|usually|in most cases|tends?\s+to)\b",
-    re.I,
-)
 
+# Qualifier families for --compare. Each qualifier in the original needs its own counterpart in
+# the rewrite, counted, so one surviving "can" does not cover a dropped "in most cases".
+# (name, pattern in the original, patterns that keep it in the rewrite)
+HEDGE_FAMILIES = [
+    ("may need to", (r"(?:may|might) (?:need|have) to",),
+     (r"(?:may|might|could) (?:need|have) to", r"if (?:needed|necessary)", r"when needed")),
+    ("in most cases", (r"in most cases",),
+     (r"in most cases", r"in many cases", r"most of the time", r"usually", r"typically", r"generally", r"mostly")),
+    ("up to", (r"up to(?! date)",), (r"up to(?! date)", r"at most", r"as much as", r"a maximum of")),
+    ("typically", (r"typically", r"usually", r"generally", r"normally"),
+     (r"typically", r"usually", r"generally", r"normally", r"in most cases", r"often")),
+    ("often", (r"often", r"frequently"), (r"often", r"frequently", r"usually", r"typically")),
+    ("approximately", (r"approximately", r"roughly"), (r"approximately", r"roughly", r"about", r"around")),
+    ("probably", (r"probably", r"likely", r"possibly", r"perhaps"),
+     (r"probably", r"likely", r"possibly", r"perhaps", r"may", r"might", r"could", r"can")),
+    ("sometimes", (r"sometimes", r"occasionally"),
+     (r"sometimes", r"occasionally", r"in some cases", r"can", r"may", r"might")),
+    ("may", (r"may", r"might", r"could", r"tends? to"),
+     (r"may", r"might", r"could", r"can", r"possibly", r"perhaps", r"probably", r"likely", r"tends? to")),
+]
+_ALL_HEDGE_ALTS = sorted({alt for _, src, keep in HEDGE_FAMILIES for alt in src + keep}, key=len, reverse=True)
+HEDGE_TOKEN_RE = re.compile(r"\b(?:" + "|".join(_ALL_HEDGE_ALTS) + r")\b", re.I)
 
 
 @dataclass
@@ -204,6 +297,44 @@ def _parse_directive_rules(raw: str | None) -> set[str]:
     return {tok.strip().lower() for tok in re.split(r"[\s,]+", raw.strip()) if tok.strip()}
 
 
+def classify_lines(text: str) -> tuple[list[tuple[int, str, str]], int]:
+    """Return ([(line_no, line, kind)], unclosed_fence_line or 0).
+
+    kind is one of: front, fence, code, indented, table, heading, prose.
+    The one parser for front matter and code; every other function reads its result.
+    """
+    out: list[tuple[int, str, str]] = []
+    in_front = in_code = False
+    fence_line = 0
+    for i, raw in enumerate(text.splitlines(), 1):
+        line = raw.rstrip()
+        if i == 1 and line.strip() == "---":
+            in_front = True
+            out.append((i, line, "front"))
+            continue
+        if in_front:
+            in_front = line.strip() != "---"
+            out.append((i, line, "front"))
+            continue
+        if line.lstrip().startswith(("```", "~~~")):
+            in_code = not in_code
+            fence_line = i if in_code else 0
+            out.append((i, line, "fence"))
+            continue
+        if in_code:
+            kind = "code"
+        elif line.startswith(("    ", "\t")):
+            kind = "indented"
+        elif line.lstrip().startswith("|"):
+            kind = "table"
+        elif re.match(r"^\s{0,3}#{1,6}\s", line):
+            kind = "heading"
+        else:
+            kind = "prose"
+        out.append((i, line, kind))
+    return out, fence_line
+
+
 def parse_suppressions(text: str) -> tuple[dict[int, set[str] | None], list[tuple[int, str]]]:
     """Return ({line_no: None (all rules) or set[str] (named rules)}, [(line_no, unknown_rule)]).
 
@@ -212,28 +343,15 @@ def parse_suppressions(text: str) -> tuple[dict[int, set[str] | None], list[tupl
     """
     suppressed: dict[int, set[str] | None] = {}
     unknown: list[tuple[int, str]] = []
-    in_code = False
-    in_front = False
     block_all = False
     block_rules: set[str] = set()
     next_line_all = False
     next_line_rules: set[str] = set()
 
-    for i, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
-        if i == 1 and line.strip() == "---":
-            in_front = True
+    for i, line, kind in classify_lines(text)[0]:
+        if kind == "front":
             continue
-        if in_front:
-            if line.strip() == "---":
-                in_front = False
-            continue
-        if line.lstrip().startswith(("```", "~~~")):
-            in_code = not in_code
-            next_line_all = False
-            next_line_rules.clear()
-            continue
-        if in_code or line.startswith("    "):
+        if kind in ("fence", "code", "indented"):
             next_line_all = False
             next_line_rules.clear()
             continue
@@ -246,8 +364,7 @@ def parse_suppressions(text: str) -> tuple[dict[int, set[str] | None], list[tupl
 
         # Ignore directives written inside inline code spans.
         scannable = re.sub(r"`[^`]*`", "", line)
-        matches = list(DIRECTIVE_RE.finditer(scannable))
-        for m in matches:
+        for m in DIRECTIVE_RE.finditer(scannable):
             action = m.group(1).lower()
             rules = _parse_directive_rules(m.group(2))
             unknown.extend((i, name) for name in sorted(rules - ALL_RULES))
@@ -290,34 +407,33 @@ def _is_suppressed(suppressions: dict[int, set[str] | None], line_no: int, rule:
 
 
 def strip_markdown(text: str) -> list[tuple[int, str]]:
-    """Return (line_no, line) for prose lines. Drop code blocks, tables, front matter."""
+    """Return (line_no, line) for prose lines. Drop code blocks, tables, front matter.
+
+    A blank entry ends a paragraph. A heading is a paragraph of its own.
+    Quoted text becomes one word, QUOTE, so no rule lints inside a quote.
+    """
     out = []
-    in_code = False
-    in_front = False
-    for i, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
-        if i == 1 and line.strip() == "---":
-            in_front = True
+    for i, line, kind in classify_lines(text)[0]:
+        if kind == "front":
             continue
-        if in_front:
-            if line.strip() == "---":
-                in_front = False
-            continue
-        if line.lstrip().startswith(("```", "~~~")):
-            in_code = not in_code
-            continue
-        if in_code or line.lstrip().startswith("|") or line.startswith("    "):
+        if kind in ("fence", "code", "indented", "table"):
             out.append((i, ""))
             continue
+        line = line.replace("’", "'").replace("‘", "'")  # curly apostrophes
         line = re.sub(r"`[^`]*`", "CODE", line)            # inline code = 1 word
         line = DIRECTIVE_RE.sub("", line)                  # inline ste-check directives
         line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)  # links
         line = re.sub(r"https?://\S+", "URL", line)
+        line = QUOTED_PROSE_RE.sub("QUOTE", line)          # quotes = 1 word, never linted
+        if kind == "heading":
+            out.append((i, ""))
+            out.append((i, re.sub(r"^\s*#+\s+", "", line)))
+            out.append((i, ""))
+            continue
         if re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", line):
             out.append((i, ""))                               # each list item = own paragraph
             line = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line)
         line = re.sub(r"^\s*>\s?", "", line)                   # quotes
-        line = re.sub(r"^#+\s+", "", line)                     # headings
         line = re.sub(r"\*\*|__|\*|_", "", line)
         out.append((i, line))
     return out
@@ -338,65 +454,91 @@ def paragraphs(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     return paras
 
 
+ABBREV_RE = re.compile(
+    r"\b(?:e\.g|i\.e|a\.m|p\.m|U\.S|U\.K|etc|vs|approx|Dr|Mr|Mrs|Ms|No|Fig|Figs|Inc|Ltd"
+    r"|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\."
+)
+
+
 def sentences(paragraph: str) -> list[str]:
-    protected = re.sub(r"\b(e\.g|i\.e|etc|vs|Dr|Mr|Ms|No)\.", lambda m: m.group(0).replace(".", "§"), paragraph)
+    protected = ABBREV_RE.sub(lambda m: m.group(0).replace(".", "§"), paragraph)
     parts = re.split(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'(])", protected)
     return [p.replace("§", ".").strip() for p in parts if p.strip()]
 
 
 def count_words(sentence: str) -> int:
+    """STE word count: parentheses, quotes, a number with its unit, "e.g.", "./run.sh" and "Ctrl+C" are one word each."""
     s = re.sub(r"\([^)]*\)", " PAREN ", sentence)         # parentheses = 1 word
     s = re.sub(r"\"[^\"]*\"|“[^”]*”", " QUOTE ", s)        # quoted text = 1 word
-    s = re.sub(r"\b(\d[\d.,]*)\s*(%|ms|s|kb|mb|gb|tb|px|kg|g|m|cm|mm|km|h|min)\b", r"\1", s, flags=re.I)
-    return len(WORD_RE.findall(s))
+    s = re.sub(rf"\b(\d[\d.,]*)\s*(?:%|{UNIT_WORDS})\b", r"\1", s, flags=re.I)
+    return sum(1 for tok in s.split() if re.search(r"[A-Za-z0-9]", tok))
+
+
+IMPERATIVE_VERBS = {
+    "abort", "add", "announce", "apply", "ask", "attach", "avoid", "call", "change", "check",
+    "choose", "clean", "clear", "click", "close", "configure", "confirm", "connect", "copy",
+    "create", "decrease", "delete", "deploy", "disable", "disconnect", "do", "download", "drain",
+    "edit", "enable", "enter", "ensure", "examine", "find", "flush", "get", "give", "increase",
+    "inspect", "install", "keep", "kill", "let", "limit", "log", "make", "measure", "merge",
+    "monitor", "move", "note", "notify", "open", "pause", "post", "prepare", "press", "publish",
+    "pull", "push", "put", "read", "reboot", "record", "reduce", "remove", "rename", "replace",
+    "rerun", "restart", "restore", "retry", "revert", "review", "revoke", "roll", "rotate", "run",
+    "save", "schedule", "select", "send", "set", "sign", "skip", "specify", "start", "stop",
+    "store", "submit", "switch", "tag", "take", "tell", "test", "try", "turn", "type", "update",
+    "upgrade", "upload", "use", "validate", "verify", "wait", "watch", "write",
+}
+CONDITION_WORDS = {"if", "when", "before", "after", "once", "unless", "while", "until", "to"}
 
 
 def is_imperative(sentence: str) -> bool:
-    first = (WORD_RE.findall(sentence) or [""])[0].lower()
-    return first in {
-        "add", "apply", "attach", "click", "close", "configure", "connect", "copy",
-        "create", "delete", "disconnect", "do", "download", "edit", "enter", "examine",
-        "find", "get", "give", "install", "keep", "let", "make", "measure", "monitor",
-        "move", "open", "push", "pull", "put", "read", "remove", "replace", "restart",
-        "run", "select", "send", "set", "start", "stop", "turn", "type", "update",
-        "upload", "use", "write", "if", "when", "before", "after", "to",
-    }
+    """True for an instruction. A leading condition ("If X, ...") is judged by the clause after its comma."""
+    words = WORD_RE.findall(sentence)
+    first = words[0].lower() if words else ""
+    if first in CONDITION_WORDS:
+        return "," in sentence and is_imperative(sentence.split(",", 1)[1])
+    return first in IMPERATIVE_VERBS
 
 
 def _scan_blocks(text: str) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
-    """Return (prose_lines, fenced_blocks) after skipping YAML front matter."""
+    """Return (prose_lines, fenced_blocks) for --compare.
+
+    Indented lines count as prose here: the same rule applies to both texts, and a list
+    nested by four spaces in the rewrite must not hide its numbers.
+    """
     prose: list[tuple[int, str]] = []
     fenced: list[tuple[int, str]] = []
-    in_front = False
-    in_code = False
     fence_start = 0
     fence_buf: list[str] = []
-
-    for i, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
-        if i == 1 and line.strip() == "---":
-            in_front = True
+    for i, line, kind in classify_lines(text)[0]:
+        if kind == "front":
             continue
-        if in_front:
-            if line.strip() == "---":
-                in_front = False
-            continue
-        if line.lstrip().startswith(("```", "~~~")):
-            if not in_code:
-                in_code = True
-                fence_start = i
-                fence_buf = []
+        if kind == "fence":
+            if not fence_start:
+                fence_start, fence_buf = i, []
             else:
-                in_code = False
                 fenced.append((fence_start, "\n".join(fence_buf).strip()))
-            continue
-        if in_code:
+                fence_start = 0
+        elif kind == "code":
             fence_buf.append(line)
-            continue
-        prose.append((i, line))
-    if in_code and fence_buf:
+        else:
+            prose.append((i, line))
+    if fence_start and fence_buf:
         fenced.append((fence_start, "\n".join(fence_buf).strip()))
     return prose, fenced
+
+
+def _number_key(token: str) -> str:
+    """'300 seconds' and '300s' -> '300s'; '300 ms' -> '300ms'."""
+    m = re.match(r"(v?\d+(?:[.,]\d+)*)\s*(.*)", token.lower())
+    num, unit = m.group(1), m.group(2)
+    return num + UNIT_ALIASES.get(unit, unit)
+
+
+def _hedge_family(token: str) -> str | None:
+    for name, src, _ in HEDGE_FAMILIES:
+        if any(re.fullmatch(alt, token) for alt in src):
+            return name
+    return None
 
 
 def _extract_fidelity_items(text: str) -> dict:
@@ -407,7 +549,6 @@ def _extract_fidelity_items(text: str) -> dict:
     numbers: list[tuple[int, str, str]] = []
     quotes: list[tuple[int, str, str]] = []
     hedges: list[tuple[int, str, str]] = []
-    preserved_hedges: list[str] = []
 
     for no, raw_line in prose:
         excerpt = raw_line.strip()[:100]
@@ -438,12 +579,10 @@ def _extract_fidelity_items(text: str) -> dict:
         # Strip leading Markdown list numbering ("1. ", "2) ") so re-formatting lists does not false-positive.
         num_line = re.sub(r"^\s*(?:>\s*)*(?:\d+[.)])\s+", "", clean)
         for m in NUMBER_TOKEN_RE.finditer(num_line):
-            numbers.append((no, m.group(0).lower(), excerpt))
+            numbers.append((no, _number_key(m.group(0)), excerpt))
 
-        for m in HEDGE_SOURCE_RE.finditer(clean):
-            hedges.append((no, m.group(0).lower(), excerpt))
-        for m in HEDGE_PRESERVED_RE.finditer(clean):
-            preserved_hedges.append(m.group(0).lower())
+        for m in HEDGE_TOKEN_RE.finditer(clean):
+            hedges.append((no, " ".join(m.group(0).lower().split()), excerpt))
 
     return {
         "fenced": fenced,
@@ -452,7 +591,6 @@ def _extract_fidelity_items(text: str) -> dict:
         "numbers": numbers,
         "quotes": quotes,
         "hedges": hedges,
-        "preserved_hedges": preserved_hedges,
     }
 
 
@@ -462,25 +600,31 @@ def compare_texts(original: str, rewrite: str) -> list[Finding]:
     rew = _extract_fidelity_items(rewrite)
     findings: list[Finding] = []
 
-    # 1. Fenced code blocks
-    rew_fenced = Counter(block for _, block in rew["fenced"] if block)
+    # 1 and 2. Code. Inline code moved into a fenced block (or the reverse) still counts as kept.
+    def norm_block(block: str) -> str:
+        return "\n".join(line.strip() for line in block.splitlines()).strip()
+
+    rew_fenced = Counter(norm_block(block) for _, block in rew["fenced"] if block)
+    rew_fenced_text = "\n".join(rew_fenced)
+    rew_inline = Counter(tok for _, tok, _ in rew["inline_code"])
     for line, block in orig["fenced"]:
-        if not block:
+        key = norm_block(block)
+        if not key:
             continue
-        if rew_fenced[block] > 0:
-            rew_fenced[block] -= 1
+        if rew_fenced[key] > 0:
+            rew_fenced[key] -= 1
+        elif "\n" not in key and rew_inline[key] > 0:
+            rew_inline[key] -= 1
         else:
             first_line = block.splitlines()[0][:80]
             findings.append(
                 Finding(line, "fidelity-code", "fenced code block from original missing or altered in rewrite", first_line)
             )
 
-    # 2. Inline code spans
-    rew_inline = Counter(tok for _, tok, _ in rew["inline_code"])
     for line, tok, excerpt in orig["inline_code"]:
         if rew_inline[tok] > 0:
             rew_inline[tok] -= 1
-        else:
+        elif tok not in rew_fenced_text:
             findings.append(
                 Finding(line, "fidelity-code", f"code `{tok}` from original missing in rewrite", excerpt)
             )
@@ -515,18 +659,23 @@ def compare_texts(original: str, rewrite: str) -> list[Finding]:
                 Finding(line, "fidelity-quote", f"quoted text \"{q[:60]}\" from original missing or altered in rewrite", excerpt)
             )
 
-    # 6. Certainty / uncertainty hedge preservation ('might fail' -> 'can fail' passes; 'fails' flags)
-    if orig["hedges"] and not rew["preserved_hedges"]:
-        first_line, _, first_excerpt = orig["hedges"][0]
-        sample = ", ".join(dict.fromkeys(h for _, h, _ in orig["hedges"][:3]))
-        findings.append(
-            Finding(
-                first_line,
-                "fidelity-certainty",
-                f"uncertainty hedge(s) ({sample}) from original dropped without 'can' or another qualifier in rewrite",
-                first_excerpt,
+    # 6. Qualifiers, counted. Each one in the original needs its own counterpart in the rewrite
+    # ('might fail' -> 'can fail' passes; 'fails' flags). Words like 'can' that the original
+    # already had without hedging are taken out of the pool first.
+    sources = [(line, tok, excerpt, _hedge_family(tok)) for line, tok, excerpt in orig["hedges"]]
+    baseline = Counter(tok for _, tok, _, fam in sources if fam is None)
+    pool = Counter(tok for _, tok, _ in rew["hedges"]) - baseline
+    keep_by_family = {name: keep for name, _, keep in HEDGE_FAMILIES}
+    for line, tok, excerpt, fam in sources:
+        if fam is None:
+            continue
+        options = [t for t in pool if pool[t] > 0 and any(re.fullmatch(alt, t) for alt in keep_by_family[fam])]
+        if options:
+            pool[tok if tok in options else options[0]] -= 1
+        else:
+            findings.append(
+                Finding(line, "fidelity-certainty", f"qualifier '{tok}' from original has no counterpart in rewrite", excerpt)
             )
-        )
 
     findings.sort(key=lambda x: (x.line, x.rule))
     return findings
@@ -540,8 +689,13 @@ def check(
 ) -> list[Finding]:
     f: list[Finding] = []
     suppressions, unknown_directive_rules = parse_suppressions(text)
+    classified, unclosed_fence = classify_lines(text)
+    heading_lines = {no for no, _, kind in classified if kind == "heading"}
     lines = strip_markdown(text)
     raw_by_no = dict(enumerate(text.splitlines(), 1))
+
+    if unclosed_fence:
+        f.append(Finding(unclosed_fence, "unclosed-fence", "code fence never closed: nothing after it was checked", raw_by_no[unclosed_fence][:100]))
 
     for start, para in paragraphs(lines):
         sents = sentences(para)
@@ -555,29 +709,35 @@ def check(
                 kind = "instruction" if limit == 20 else "description"
                 f.append(Finding(start, "sentence-length", f"{n} words ({kind} max {limit})", s[:100]))
 
+    swaps = {**SWAP_RES, **STRICT_SWAP_RES} if strict else SWAP_RES
+    alternatives = {**SWAPS, **STRICT_ONLY_SWAPS}
     for no, line in lines:
         if not line.strip():
             continue
         low = line.lower()
         if ";" in line:
             f.append(Finding(no, "semicolon", "semicolon: write two sentences or a list", line.strip()[:100]))
-        if "—" in line or " -- " in line:
-            f.append(Finding(no, "dash", "em dash as sentence glue: use a period or colon", line.strip()[:100]))
+        # An en dash between digits is a range (10–15), not sentence glue.
+        if "—" in line or " -- " in line or re.search(r"(?<!\d)–|–(?!\d)", line):
+            f.append(Finding(no, "dash", "dash as sentence glue: use a period, comma, colon or parentheses", line.strip()[:100]))
         for m in PASSIVE_RE.finditer(line):
-            if m.group(1).lower() in NOT_PARTICIPLE:
-                continue
-            f.append(Finding(no, "passive", f"possible passive voice: '{m.group(0)}'", line.strip()[:100]))
+            if is_participle(m.group(1)):
+                f.append(Finding(no, "passive", f"possible passive voice: '{m.group(0)}'", line.strip()[:100]))
         for m in MODAL_PASSIVE_RE.finditer(line):
-            f.append(Finding(no, "modal-passive", f"modal + passive: '{m.group(0)}'", line.strip()[:100]))
+            if is_participle(m.group(1)):
+                f.append(Finding(no, "modal-passive", f"modal + passive: '{m.group(0)}'", line.strip()[:100]))
         for m in PERFECT_RE.finditer(line):
-            f.append(Finding(no, "perfect-tense", f"perfect tense: '{m.group(0)}'", line.strip()[:100]))
+            if m.group(1).lower() in ("been", "gone", "become") or is_participle(m.group(1)):
+                f.append(Finding(no, "perfect-tense", f"perfect tense: '{m.group(0)}'", line.strip()[:100]))
         for m in PROGRESSIVE_RE.finditer(line):
-            if m.group(1).lower() not in ING_NOUN_OK:
-                f.append(Finding(no, "progressive", f"progressive tense: '{m.group(0)}'", line.strip()[:100]))
-        for m in re.finditer(r"(?:^|[.,;:]\s+|\b(?:by|while|when|after|before)\s+)(\w+ing)\b", line, re.I):
             w = m.group(1).lower()
-            if w not in ING_NOUN_OK and len(w) > 4:
-                f.append(Finding(no, "ing-form", f"'-ing' verb form: '{m.group(1)}'", line.strip()[:100]))
+            if w not in ING_NOUN_OK and w not in ING_ADJECTIVE:
+                f.append(Finding(no, "progressive", f"progressive tense: '{m.group(0)}'", line.strip()[:100]))
+        if no not in heading_lines:  # STE allows "-ing" in titles
+            for m in re.finditer(r"(?:^|[.,;:]\s+|\b(?:by|while|when|after|before)\s+)(\w+ing)\b", line, re.I):
+                w = m.group(1).lower()
+                if w not in ING_NOUN_OK and len(w) > 4:
+                    f.append(Finding(no, "ing-form", f"'-ing' verb form: '{m.group(1)}'", line.strip()[:100]))
         for p in PHRASAL:
             if re.search(rf"\b{re.escape(p)}\b", low):
                 f.append(Finding(no, "phrasal-verb", f"phrasal verb '{p}'", line.strip()[:100]))
@@ -586,16 +746,14 @@ def check(
                 f.append(Finding(no, rule, msg, line.strip()[:100]))
         if re.search(r"[“”‘’]", raw_by_no.get(no, "")):
             f.append(Finding(no, "curly-quotes", "curly quotes: use straight quotes in Markdown and code", line.strip()[:100]))
-        swaps = dict(SWAPS)
         if strict:
-            swaps.update(STRICT_ONLY_SWAPS)
             if CONTRACTION_RE.search(line):
                 f.append(Finding(no, "contraction", "contraction (not permitted in strict mode)", line.strip()[:100]))
             if re.search(r"\b(?:check|test)(?:s|ed)?\s+(?:the|a|an|that|if|your|all)\b", low):
                 f.append(Finding(no, "noun-only", "'check'/'test' used as a verb (STE: noun only)", line.strip()[:100]))
-        for word, alt in swaps.items():
-            if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", low):
-                f.append(Finding(no, "word", f"'{word}' -> {alt}", line.strip()[:100]))
+        for word, pattern in swaps.items():
+            if pattern.search(low):
+                f.append(Finding(no, "word", f"'{word}' -> {alternatives[word]}", line.strip()[:100]))
 
     filtered: list[Finding] = []
     for item in f:
